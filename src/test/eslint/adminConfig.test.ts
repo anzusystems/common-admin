@@ -86,7 +86,7 @@ describe('defineAnzuAdminConfig', () => {
       expect(await lintFile("export const to = { name: '/articles' }\n", 'src/a.ts')).toEqual([])
       expect(await lintFile("export const to = { name: '/nope' }\n", 'src/a.ts')).toEqual(['anzu/valid-route-name'])
       const resolved = await eslint.calculateConfigForFile(join(dir, 'src/a.ts'))
-      expect(resolved.rules['no-var']).toEqual([0])
+      expect(resolved!.rules!['no-var']).toEqual([0])
     } finally {
       rmSync(config)
     }
@@ -104,11 +104,11 @@ describe('defineAnzuAdminConfig', () => {
 
   it('leaves the rules the shared oxlint config enables to oxlint, following its `extends`', async () => {
     const config = await (await eslintFor()).calculateConfigForFile(join(dir, 'src/a.ts'))
-    expect(config.rules['no-var']).toEqual([0])
-    expect(config.rules['prefer-const']).not.toEqual([0])
+    expect(config!.rules!['no-var']).toEqual([0])
+    expect(config!.rules!['prefer-const']).not.toEqual([0])
 
     const withoutOxlint = await (await eslintFor({ oxlintConfig: false })).calculateConfigForFile(join(dir, 'src/a.ts'))
-    expect(withoutOxlint.rules['no-var']).not.toEqual([0])
+    expect(withoutOxlint!.rules!['no-var']).not.toEqual([0])
   })
 
   it('ignores what it is told to', async () => {
@@ -132,7 +132,7 @@ describe('defineAnzuAdminConfig', () => {
     configureVueProject({ scriptLangs: ['ts', 'js'] })
     try {
       const config = await (await eslintFor()).calculateConfigForFile(join(dir, 'src/pages/index.vue'))
-      expect(JSON.stringify(config.rules['vue/block-lang'])).toContain('"js"')
+      expect(JSON.stringify(config!.rules!['vue/block-lang'])).toContain('"js"')
     } finally {
       configureVueProject({ scriptLangs: ['ts'] })
     }
@@ -143,12 +143,12 @@ describe('defineAnzuAdminConfig', () => {
     try {
       const eslint = await eslintFor({ vueProject: { scriptLangs: ['ts', 'js'] } })
       const config = await eslint.calculateConfigForFile(join(dir, 'src/pages/index.vue'))
-      expect(JSON.stringify(config.rules['vue/block-lang'])).toContain('"js"')
+      expect(JSON.stringify(config!.rules!['vue/block-lang'])).toContain('"js"')
     } finally {
       configureVueProject({ scriptLangs: ['ts'] })
     }
     const config = await (await eslintFor()).calculateConfigForFile(join(dir, 'src/pages/index.vue'))
-    expect(JSON.stringify(config.rules['vue/block-lang'])).not.toContain('"js"')
+    expect(JSON.stringify(config!.rules!['vue/block-lang'])).not.toContain('"js"')
   })
 
   it('takes the admin differences as options', async () => {
