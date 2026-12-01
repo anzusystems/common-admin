@@ -475,8 +475,6 @@ describe('useUnsavedChangesGuard — route-leave guard (router harness)', () => 
   })
 })
 
-// #87744: in-component leave guards run before the app's global `beforeEach`, so a page the user may not open is
-// refused only after they agreed to leave. Its redirect starts a new navigation from the still-dirty page.
 describe('useUnsavedChangesGuard — a global guard redirects the agreed leave', () => {
   let routed: VueWrapper | null = null
   afterEach(() => {
@@ -520,7 +518,7 @@ describe('useUnsavedChangesGuard — a global guard redirects the agreed leave',
       if (to.query.deny) return '/unauthorized'
       return to.meta.deniedTo as string | undefined
     })
-    // beforeResolve runs after the update guards, the only global guard that does.
+    // Unlike beforeEach, beforeResolve runs after the update guards.
     router.beforeResolve((to) => (to.params.id === 'denied' ? '/unauthorized' : undefined))
     routed = mount(defineComponent({ setup: () => () => h(RouterView) }), { global: { plugins: [router] } })
     return { router, api: () => api, prompts, unauthorizedOpens }
@@ -583,7 +581,7 @@ describe('useUnsavedChangesGuard — a global guard redirects the agreed leave',
     await router.push('/')
     await flushPromises()
 
-    // The redirect passes this page's guard, then the denial page itself refuses: the page stays, still dirty.
+    // The denial page itself refuses, so the page stays, still dirty.
     unauthorizedOpens.value = false
     const nav = router.push('/forbidden')
     await flushPromises()

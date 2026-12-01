@@ -21,10 +21,10 @@ export interface AnzuUserEndpointPair {
   post: string
 }
 
-/** `/adm/users`. Only cms, dam and contentHub have it; it is the only path with a `PATCH`. */
-/** The id field on create: required, optional (the backend looks an empty one up in SSO by e-mail), or not drawn. */
+/** The id field on create: required, optional (an empty one is looked up in SSO by e-mail), or not drawn. */
 export type UserIdInput = boolean | 'optional'
 
+/** `/adm/users`. Only cms, dam and contentHub have it; it is the only path with a `PATCH`. */
 export interface BaseUserEndpointPair extends AnzuUserEndpointPair {
   patch: string
 }
@@ -75,8 +75,7 @@ export interface UserSystemDescriptor<TSystem extends string = string, TUser ext
    */
   requiredMetadata: boolean
   /**
-   * Whether the id is typed in on create. `false` where the backend always looks it up in SSO by e-mail (cms),
-   * `'optional'` where it takes a typed id and looks up the rest (Content Hub). Read-only on edit regardless.
+   * Whether the id is typed in on create; `false` in cms, `'optional'` in Content Hub. Read-only on edit regardless.
    */
   idInput: UserIdInput
   extraState?: (user: TUser) => UserSystemExtraState | null

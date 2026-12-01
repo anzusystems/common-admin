@@ -75,7 +75,6 @@ describe('the page in a stored view', () => {
     expect(serializeFilters({ name: 'abc' }, pagination, true)).toBe('name=abc&_sort=id,desc~')
   })
 
-  // #87744 3.7: a page size picked on page 1 was gone after F5, as `_limit` went only with `_page`.
   it('reads rows per page without a page as the first page', () => {
     const { deserializeFilters } = setup()
 

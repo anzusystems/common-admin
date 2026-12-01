@@ -21,8 +21,7 @@ const props = withDefaults(
      */
     required?: boolean
     /**
-     * Whether the id is entered at all. False only in cms, whose backend resolves it from SSO; `'optional'` where an
-     * empty id is looked up in SSO by e-mail (Content Hub). With `isEdit` this gives states that `readonly` alone
+     * Whether the id is entered at all; see `UserIdInput`. With `isEdit` this gives states that `readonly` alone
      * cannot: not drawn, editable, or read-only.
      */
     idInput?: UserIdInput
@@ -57,7 +56,7 @@ const props = withDefaults(
 
 const user = defineModel<BaseUser>('user', { required: true })
 
-// An emptied field gives '' even with `.number`. An empty id is null, which an optional id leaves to SSO.
+// An emptied field gives '' even with `.number`; an optional id must be null to be looked up in SSO.
 const id = computed({
   get: () => user.value.id,
   set: (value: IntegerIdNullable | '' | undefined) => {

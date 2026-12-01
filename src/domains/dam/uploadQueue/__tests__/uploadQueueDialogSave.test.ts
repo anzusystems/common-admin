@@ -86,7 +86,6 @@ describe('the upload dialog', () => {
   })
 })
 
-// Regression #87744 1.8: a queue whose only file the DAM refused said a green "upload finished".
 describe('the title of the finished upload dialog', () => {
   const titleClasses = async (items: unknown[]) => {
     await mountDialog(items)

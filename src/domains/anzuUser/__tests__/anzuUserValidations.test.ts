@@ -108,7 +108,6 @@ describe('user metadata validation profiles', () => {
     const editing = validate(user({ id: null }), { idInput: true, isEdit: true })
     expect(editing.user.id.$invalid).toBe(false)
 
-    // Content Hub takes a typed id and looks an empty one up in SSO by e-mail.
     const optionalCreating = validate(user({ id: null }), { idInput: 'optional', isEdit: false })
     expect(optionalCreating.user.id.$invalid).toBe(false)
   })

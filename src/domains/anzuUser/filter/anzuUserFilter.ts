@@ -22,8 +22,7 @@ export const anzuUserFilterStorageKey = (system: string) => `commonAnzuUser_${sy
 
 /**
  * Common fields plus per-system extras.
- * Extras are a parameter because systems differ: cms adds `allowedSites`, Content Hub `consumerClients`,
- * dam `lastName`, and each picks its groups (`memberOf`) from its own backend.
+ * Extras are a parameter because each system adds its own and picks its groups from its own backend.
  * Extra fields render automatically; a custom widget goes through the matching slot.
  */
 export function useAnzuUserListFilter<E extends readonly MakeFilterOption[] = []>(

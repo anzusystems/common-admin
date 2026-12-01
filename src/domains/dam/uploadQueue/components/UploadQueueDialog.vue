@@ -82,7 +82,6 @@ const isFinished = computed(() => {
   return queueTotalCount.value === queueProcessedCount.value
 })
 
-// The title stays "done", in the error colour when every file failed and in the warning colour when some did.
 const failedCount = computed(() => items.value.filter((item) => item.status === UploadQueueItemStatus.Failed).length)
 const doneTitleClass = computed(() => {
   if (failedCount.value === 0) return 'text-green-darken-3'

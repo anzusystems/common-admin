@@ -133,11 +133,8 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   let pendingResolvers: ((discard: boolean) => void)[] = []
   let acknowledgedOnce = false
   let acknowledgeTimer: ReturnType<typeof setTimeout> | null = null
-  // The navigation the user agreed to leave for. Global `beforeEach` guards run after this page's leave guard, so one
-  // that redirects it (a page the user may not open → /unauthorized) starts a new navigation from this still-dirty
-  // page. vue-router gives every redirect in that chain this very location object as `redirectedFrom`, so they pass
-  // without a second prompt. A new navigation never carries it, so a later leave asks again. A route record's own
-  // redirect (/old → /new) has set `redirectedFrom` before the leave guard, and the chain keeps that one.
+  // A global guard's redirect of the agreed leave is a new navigation from this still-dirty page. Each redirect
+  // in it has the agreed location (or a record redirect's) as `redirectedFrom`, so it passes without a prompt.
   let agreedLeave: RouteLocation | RouteLocationNormalized | null = null
 
   const clearAcknowledgeTimer = () => {

@@ -89,7 +89,7 @@ const pickOrdering = async (title: string) => {
 }
 
 beforeEach(async () => {
-  // The list keeps its sort in the address and in local storage; a sort picked in one test must not open the next.
+  // The sort persists in the address and local storage; one test's sort must not open the next.
   localStorage.clear()
   window.history.replaceState(window.history.state, '', location.pathname + location.search)
   pinia = createPinia()
@@ -145,7 +145,6 @@ describe('AAnzuUserDatatable', () => {
   })
 
   it('sorts by id unless the admin says otherwise', async () => {
-    // cms ids grow with creation, and its user lists always sorted by them.
     const { get } = await mountDatatable()
 
     expect(listUrls(get)[0]).toContain('order[id]=desc')
@@ -153,7 +152,6 @@ describe('AAnzuUserDatatable', () => {
   })
 
   it('sorts by createdAt when the admin asks for it, both ways', async () => {
-    // dam ids come from the SSO, so the newest user is not the highest id.
     const { get } = await mountDatatable({}, { orderingVariant: 'createdAt' })
     expect(listUrls(get)[0]).toContain('order[createdAt]=desc')
     expect(listUrls(get)[0]).not.toContain('order[id]')

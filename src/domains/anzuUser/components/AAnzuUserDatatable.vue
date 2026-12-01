@@ -57,15 +57,11 @@ const props = withDefaults(
      */
     impersonate?: ((user: AnzuUser) => void) | undefined
     canImpersonate?: boolean
-    /**
-     * What "Most recent" and "Oldest" sort by. cms ids grow with creation, so `id` serves.
-     * dam ids come from the SSO, not in creation order, so dam passes `createdAt`.
-     */
+    /** What "Most recent" and "Oldest" sort by; dam's ids come from the SSO, not in creation order. */
     orderingVariant?: 'id' | 'createdAt'
     /**
      * Filter fields this system adds to the shared three.
-     * Not part of the shared list because the systems differ: cms adds `allowedSites`, Content Hub `consumerClients`,
-     * dam `lastName`, and each picks its groups (`memberOf`) from its own backend.
+     * Not shared: each system adds its own fields and picks its groups (`memberOf`) from its own backend.
      * A plain field is drawn by the generic renderer. A field that
      * needs a remote autocomplete comes in through `#filter.<name>`.
      */
