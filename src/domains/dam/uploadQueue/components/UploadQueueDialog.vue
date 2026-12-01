@@ -86,7 +86,8 @@ const isFinished = computed(() => {
 const failedCount = computed(() => items.value.filter((item) => item.status === UploadQueueItemStatus.Failed).length)
 const doneTitleClass = computed(() => {
   if (failedCount.value === 0) return 'text-green-darken-3'
-  return failedCount.value === items.value.length ? 'text-error' : 'text-warning'
+  // Darker than `text-warning`, which reads below 4.5:1 on the light toolbar.
+  return failedCount.value === items.value.length ? 'text-error' : 'text-deep-orange-darken-4'
 })
 
 // Failed uploads and items still waiting for metadata have nothing to

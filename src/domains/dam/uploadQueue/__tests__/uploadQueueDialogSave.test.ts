@@ -100,7 +100,7 @@ describe('the title of the finished upload dialog', () => {
   })
 
   it('is in the warning colour when some files failed', async () => {
-    expect(await titleClasses([failed, editable])).toContain('text-warning')
+    expect(await titleClasses([failed, editable])).toContain('text-deep-orange-darken-4')
   })
 
   it('is green when no file failed', async () => {
