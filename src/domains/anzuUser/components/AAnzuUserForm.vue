@@ -12,6 +12,7 @@ import { usePermissionActions } from '@/domains/permission/composables/permissio
 import APermissionGroupRemoteAutocomplete from '@/domains/permission/group/components/APermissionGroupRemoteAutocomplete.vue'
 import { PERMISSION_GROUP_ENDPOINT } from '@/domains/permission/group/api/permissionGroupApi'
 import type { AnzuUser } from '@/shared/types/AnzuUser'
+import type { UserIdInput } from '@/domains/anzuUser/composables/userSystemDescriptor'
 
 const props = withDefaults(
   defineProps<{
@@ -31,7 +32,7 @@ const props = withDefaults(
     isEdit?: boolean
     /** From the system's descriptor. */
     requiredMetadata?: boolean
-    idInput?: boolean
+    idInput?: UserIdInput
     randomColor?: boolean
     enabledNote?: string | undefined
     metadataNote?: string | undefined

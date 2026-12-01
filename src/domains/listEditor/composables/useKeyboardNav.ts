@@ -262,9 +262,11 @@ export function useKeyboardNav(options: KeyboardNavOptions): KeyboardNavApi {
         }
         return
 
+      // A handled Escape stops here: a Vuetify dialog around the editor closes on any Escape that reaches `window`.
       case 'Escape':
         if (grabbedSomewhere) {
           e.preventDefault()
+          e.stopPropagation()
           const grabbed = grabbedKey.value!
           grabbedKey.value = null
           options.onGrabCancel?.(grabbed)
@@ -273,11 +275,13 @@ export function useKeyboardNav(options: KeyboardNavOptions): KeyboardNavApi {
         }
         if (inReorder) {
           e.preventDefault()
+          e.stopPropagation()
           options.onCancelReorder?.()
           return
         }
         if (options.isEditing(key)) {
           e.preventDefault()
+          e.stopPropagation()
           options.onCancelEdit?.(key)
           return
         }

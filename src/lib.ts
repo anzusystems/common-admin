@@ -791,6 +791,7 @@ import {
   type UserSystemDescriptor,
   type UserSystemEndpoints,
   type UserSystemExtraState,
+  type UserIdInput,
   type UserSystemManageTarget,
   type UserSystemWriteAction,
 } from '@/domains/anzuUser/composables/userSystemDescriptor'
@@ -1569,6 +1570,7 @@ export {
   type AnzuUserEndpointPair,
   type BaseUserEndpointPair,
   type UserSystemExtraState,
+  type UserIdInput,
   type UserSystemManageTarget,
   AUserTabsShell,
   AUserOtherSystemsTable,

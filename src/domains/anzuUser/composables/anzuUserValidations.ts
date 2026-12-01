@@ -2,6 +2,7 @@ import useVuelidate from '@vuelidate/core'
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useValidate } from '@/shared/validators/vuelidate/useValidate'
 import type { BaseUser } from '@/shared/types/AnzuUser'
+import type { UserIdInput } from '@/domains/anzuUser/composables/userSystemDescriptor'
 
 export interface UserMetadataValidationOptions {
   /**
@@ -10,8 +11,8 @@ export interface UserMetadataValidationOptions {
    * It applies equally to create and edit.
    */
   required: MaybeRefOrGetter<boolean>
-  /** Whether the id is a field at all. When it is, and this is a create, it is required. */
-  idInput: MaybeRefOrGetter<boolean>
+  /** Whether the id is a field at all. When it is `true`, and this is a create, it is required. */
+  idInput: MaybeRefOrGetter<UserIdInput>
   isEdit: MaybeRefOrGetter<boolean>
   /** Scope key, so an owning form can validate its own fields alongside the app's system fields. */
   scope?: string | symbol | false
@@ -34,7 +35,7 @@ export function useUserMetadataValidation(user: Ref<BaseUser>, options: UserMeta
       user: {
         // Required only on create where the id is typed. On edit it is a
         // displayed primary key, and in cms the backend resolves it from SSO.
-        id: toValue(options.idInput) && !toValue(options.isEdit) ? { required } : {},
+        id: toValue(options.idInput) === true && !toValue(options.isEdit) ? { required } : {},
         email: {
           required,
           email,

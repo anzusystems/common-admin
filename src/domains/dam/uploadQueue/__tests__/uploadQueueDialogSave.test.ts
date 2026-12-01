@@ -85,3 +85,25 @@ describe('the upload dialog', () => {
     expect(applied.map((image) => image.assetId)).toEqual(['asset-waiting', 'asset-editable'])
   })
 })
+
+// Regression #87744 1.8: a queue whose only file the DAM refused said a green "upload finished".
+describe('the title of the finished upload dialog', () => {
+  const titleClasses = async (items: unknown[]) => {
+    await mountDialog(items)
+    return document.body.querySelector('.v-toolbar .text-label-large')?.className ?? ''
+  }
+
+  it('is in the error colour when every file failed', async () => {
+    const classes = await titleClasses([failed])
+    expect(classes).toContain('text-error')
+    expect(classes).not.toContain('text-green')
+  })
+
+  it('is in the warning colour when some files failed', async () => {
+    expect(await titleClasses([failed, editable])).toContain('text-warning')
+  })
+
+  it('is green when no file failed', async () => {
+    expect(await titleClasses([waitingForMetadata, editable])).toContain('text-green-darken-3')
+  })
+})

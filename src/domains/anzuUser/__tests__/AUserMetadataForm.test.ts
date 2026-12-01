@@ -163,6 +163,20 @@ describe('AUserMetadataForm id field', () => {
     expect(wrapper.text()).toContain('42')
   })
 
+  it('is a field where the id is optional, and an emptied one goes back to null', async () => {
+    const value = user({ id: null })
+    const wrapper = await mountForm(value, { idInput: 'optional', isEdit: false })
+
+    const idInput = wrapper.findAll('input').find((input) => input.attributes('type') === 'number')!
+    await idInput.setValue('42')
+    await flushPromises()
+    expect(value.id).toBe(42)
+
+    await idInput.setValue('')
+    await flushPromises()
+    expect(value.id).toBeNull()
+  })
+
   it('is not drawn at all where the backend resolves it from SSO', async () => {
     const wrapper = await mountForm(user({ id: null }), { idInput: false, isEdit: false })
 

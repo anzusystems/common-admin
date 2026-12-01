@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AAvatarColorPicker from '@/domains/ui/components/AAvatarColorPicker.vue'
 import ACopyText from '@/domains/ui/components/ACopyText.vue'
@@ -9,6 +9,8 @@ import ASystemEntityScope from '@/domains/form/components/ASystemEntityScope.vue
 import { ANZU_USER_ENTITY } from '@/domains/anzuUser/api/anzuUserApi'
 import { useUserMetadataValidation } from '@/domains/anzuUser/composables/anzuUserValidations'
 import type { BaseUser } from '@/shared/types/AnzuUser'
+import type { IntegerIdNullable } from '@/shared/types/common'
+import type { UserIdInput } from '@/domains/anzuUser/composables/userSystemDescriptor'
 
 const props = withDefaults(
   defineProps<{
@@ -19,10 +21,11 @@ const props = withDefaults(
      */
     required?: boolean
     /**
-     * Whether the id is entered at all. False only in cms, whose backend resolves it from SSO.
-     * With `isEdit` this gives three states that `readonly` alone cannot: not drawn, editable, or read-only.
+     * Whether the id is entered at all. False only in cms, whose backend resolves it from SSO; `'optional'` where an
+     * empty id is looked up in SSO by e-mail (Content Hub). With `isEdit` this gives states that `readonly` alone
+     * cannot: not drawn, editable, or read-only.
      */
-    idInput?: boolean
+    idInput?: UserIdInput
     isEdit?: boolean
     readonly?: boolean
     /**
@@ -53,6 +56,14 @@ const props = withDefaults(
 )
 
 const user = defineModel<BaseUser>('user', { required: true })
+
+// An emptied field gives '' even with `.number`. An empty id is null, which an optional id leaves to SSO.
+const id = computed({
+  get: () => user.value.id,
+  set: (value: IntegerIdNullable | '' | undefined) => {
+    user.value.id = value === '' ? null : value
+  },
+})
 
 const { t } = useI18n()
 
@@ -146,7 +157,7 @@ watch(
             -->
             <AFormTextField
               v-if="idInput && !isEdit && !readonly"
-              v-model.number="user.id"
+              v-model.number="id"
               type="number"
               :v="v$.user.id"
               :label="t('common.anzuUser.model.id')"

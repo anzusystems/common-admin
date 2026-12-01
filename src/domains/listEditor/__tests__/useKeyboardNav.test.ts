@@ -200,6 +200,35 @@ describe('useKeyboardNav', () => {
       expect(mocks.onCancelReorder).toHaveBeenCalledTimes(1)
     })
 
+    it('a handled Escape does not reach a dialog around the editor, an unhandled one does', () => {
+      const isReorderMode = ref(true)
+      const { options } = buildOptions({ isReorderMode, isEditing: (key) => key === 3 })
+      const nav = useKeyboardNav(options)
+      const stopped = (e: KeyboardEvent) => vi.spyOn(e, 'stopPropagation')
+
+      nav.handleKeydown(2, fireKey('Enter'))
+      const releaseGrab = fireKey('Escape')
+      const releaseGrabStop = stopped(releaseGrab)
+      nav.handleKeydown(2, releaseGrab)
+      expect(releaseGrabStop).toHaveBeenCalled()
+
+      const cancelReorder = fireKey('Escape')
+      const cancelReorderStop = stopped(cancelReorder)
+      nav.handleKeydown(2, cancelReorder)
+      expect(cancelReorderStop).toHaveBeenCalled()
+
+      isReorderMode.value = false
+      const cancelEdit = fireKey('Escape')
+      const cancelEditStop = stopped(cancelEdit)
+      nav.handleKeydown(3, cancelEdit)
+      expect(cancelEditStop).toHaveBeenCalled()
+
+      const unhandled = fireKey('Escape')
+      const unhandledStop = stopped(unhandled)
+      nav.handleKeydown(1, unhandled)
+      expect(unhandledStop).not.toHaveBeenCalled()
+    })
+
     it('ArrowDown without grab navigates focus instead of moving', () => {
       const isReorderMode = ref(true)
       const { options, mocks } = buildOptions({ isReorderMode })

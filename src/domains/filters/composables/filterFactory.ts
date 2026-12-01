@@ -33,7 +33,7 @@ const SORT_URL_PARAM = '_sort'
 // The page is kept with its rows per page: page 3 at another page size shows other rows.
 const PAGE_URL_PARAM = '_page'
 const ROWS_PER_PAGE_URL_PARAM = '_limit'
-const PAGE_IN_VIEW = new RegExp(`(^|[#&])${PAGE_URL_PARAM}=`)
+const PAGE_IN_VIEW = new RegExp(`(^|[#&])(${PAGE_URL_PARAM}|${ROWS_PER_PAGE_URL_PARAM})=`)
 // A link cannot ask the API for more rows than a page size a list offers.
 const MAX_ROWS_PER_PAGE = 100
 const END_FILTER_MARKER = '~'
@@ -78,7 +78,8 @@ const isSameFilterValue = (a: AllowedFilterValues, b: AllowedFilterValues): bool
 const encodeFilterHash = (
   data: Record<string, AllowedFilterValues>,
   sortBy?: DatatableSortBy,
-  page?: Pick<Pagination, 'page' | 'rowsPerPage'>
+  page?: Pick<Pagination, 'page' | 'rowsPerPage'>,
+  defaultRowsPerPage?: number
 ): string => {
   const params = new URLSearchParams()
   for (const key in data) {
@@ -92,9 +93,12 @@ const encodeFilterHash = (
   if (sortBy) {
     params.set(SORT_URL_PARAM, `${sortBy.key},${sortBy.order}`)
   }
-  // Left out on the first page, so a list there keeps the address it had.
+  // The first page is left out, so a list there at its default page size keeps the address it had. The rows per page
+  // go in alone when they differ from the list's default (none known: never), so F5 or a link keeps the size picked.
   if (page && page.page > 1) {
     params.set(PAGE_URL_PARAM, String(page.page))
+    params.set(ROWS_PER_PAGE_URL_PARAM, String(page.rowsPerPage))
+  } else if (page && !isUndefined(defaultRowsPerPage) && page.rowsPerPage !== defaultRowsPerPage) {
     params.set(ROWS_PER_PAGE_URL_PARAM, String(page.rowsPerPage))
   }
   if (params.size === 0) return ''
@@ -307,6 +311,8 @@ export function useFilterClearHelpers<
  * the default of its first visit, not a sort picked before the list was opened again.
  */
 const listDefaultSort = new WeakMap<Ref<Pagination>, DatatableSortBy>()
+// Its rows per page likewise. The address and local storage name them on the first page only when they differ.
+const listDefaultRowsPerPage = new WeakMap<Ref<Pagination>, number>()
 
 export interface FilterHelpersMoreOptions {
   storeFiltersLocalStorage: string | boolean // false to disable, string to override store key
@@ -369,12 +375,13 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
   // so a reload, a link, Back or a return through the menu shows the same page.
   const storePageInView = (pagination: Ref<Pagination>) => {
     if (pagination !== listPagination) return
-    // The first page is written only to take a page out. A reset leaves the address empty and goes to page 1,
-    // which would otherwise put the sort back in.
-    if (pagination.value.page === 1 && !hasStoredPage()) return
     const data = getFilterDataForStoring()
-    updateLocationHash(serializeFilters(data, pagination, true, true))
-    if (pageFitsStoredView(data)) storeFilterLocalStorage(serializeFilters(data, pagination, true, true))
+    const serialized = serializeFilters(data, pagination, true, true)
+    // The first page at the default page size is written only to take a page or a page size out. A reset leaves
+    // the address empty and goes there, and writing it would put the sort back in.
+    if (!PAGE_IN_VIEW.test(serialized) && !hasStoredPage()) return
+    updateLocationHash(serialized)
+    if (pageFitsStoredView(data)) storeFilterLocalStorage(serialized)
   }
   // The page Close kept. A list that keeps neither filter nor sort (no hash, no local storage) comes back with
   // both reset, and its page 3 would show other rows, so its page comes back only into the view it was shown in.
@@ -449,7 +456,8 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
     return encodeFilterHash(
       data,
       includeSort ? pagination.value.sortBy : undefined,
-      includePage ? pagination.value : undefined
+      includePage ? pagination.value : undefined,
+      listDefaultRowsPerPage.get(pagination)
     )
   }
 
@@ -483,7 +491,9 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
       params.delete(SORT_URL_PARAM)
     }
 
-    const page = positiveInteger(params.get(PAGE_URL_PARAM))
+    // Rows per page alone are of the first page. An unusable page takes its rows per page with it.
+    const pageParam = params.get(PAGE_URL_PARAM)
+    const page = isNull(pageParam) ? 1 : positiveInteger(pageParam)
     const rowsPerPage = positiveInteger(params.get(ROWS_PER_PAGE_URL_PARAM), MAX_ROWS_PER_PAGE)
     params.delete(PAGE_URL_PARAM)
     params.delete(ROWS_PER_PAGE_URL_PARAM)
@@ -598,14 +608,18 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
     return filterFieldsOf(stored) === filterFieldsOf(encodeFilterHash(data))
   }
 
-  // A list that keeps its view goes back to its default sort too. The reset empties the address and the storage, and a
-  // reload, Close or the menu then opened the default sort while the screen kept the one picked before (#87746).
+  // A list that keeps its view goes back to its default sort and page size too. The reset empties the address and the
+  // storage, and a reload, Close or the menu then opened the default ones while the screen kept those picked before
+  // (#87746).
   const resetFilter = (pagination: Ref<Pagination>, callback?: AnyFn) => {
     const sortBy =
       keepsItsView && listDefaultSort.has(pagination)
         ? cloneDeep(listDefaultSort.get(pagination) as DatatableSortBy)
         : pagination.value.sortBy
-    pagination.value = { ...pagination.value, sortBy, page: 1 }
+    const defaultRowsPerPage = listDefaultRowsPerPage.get(pagination)
+    const rowsPerPage =
+      keepsItsView && !isUndefined(defaultRowsPerPage) ? defaultRowsPerPage : pagination.value.rowsPerPage
+    pagination.value = { ...pagination.value, sortBy, rowsPerPage, page: 1 }
     rememberShownPage(pagination)
     if (storeKey && localStorage) {
       localStorage.removeItem(storeKey)
@@ -615,11 +629,12 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
     if (callback) callback()
   }
 
+  // A new filter or sort starts on the first page, at the page size shown.
   const submitFilter = (pagination: Ref<Pagination>, callback?: AnyFn) => {
     const data = getFilterDataForStoring()
-    updateLocationHash(serializeFilters(data, pagination, true))
-    storeFilterLocalStorage(serializeFilters(withoutAddressOnly(data), pagination, true))
     pagination.value = { ...pagination.value, page: 1 }
+    updateLocationHash(serializeFilters(data, pagination, true, true))
+    storeFilterLocalStorage(serializeFilters(withoutAddressOnly(data), pagination, true, true))
     rememberShownPage(pagination)
     filterConfig.touched = false
     if (callback) callback()
@@ -627,6 +642,7 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
 
   const loadStoredFilters = (pagination: Ref<Pagination>, callback?: AnyFn) => {
     if (!listDefaultSort.has(pagination)) listDefaultSort.set(pagination, cloneDeep(pagination.value.sortBy))
+    if (!listDefaultRowsPerPage.has(pagination)) listDefaultRowsPerPage.set(pagination, pagination.value.rowsPerPage)
     let source: 'hash' | 'localStorage' = 'hash'
     let storedFromHash = parseLocationHash()
     if (isNull(storedFromHash)) {

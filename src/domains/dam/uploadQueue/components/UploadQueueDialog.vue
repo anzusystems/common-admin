@@ -82,6 +82,13 @@ const isFinished = computed(() => {
   return queueTotalCount.value === queueProcessedCount.value
 })
 
+// The title stays "done", in the error colour when every file failed and in the warning colour when some did.
+const failedCount = computed(() => items.value.filter((item) => item.status === UploadQueueItemStatus.Failed).length)
+const doneTitleClass = computed(() => {
+  if (failedCount.value === 0) return 'text-green-darken-3'
+  return failedCount.value === items.value.length ? 'text-error' : 'text-warning'
+})
+
 // Failed uploads and items still waiting for metadata have nothing to
 // save. Without this check "save" would send nothing and report success.
 const nothingToSave = computed(() => !items.value.some(hasMetadataToSave))
@@ -290,7 +297,8 @@ const showDetail = async (id: DocId) => {
                 </div>
                 <div
                   v-else
-                  class="text-label-large d-flex align-center text-green-darken-3 font-weight-bold"
+                  class="text-label-large d-flex align-center font-weight-bold"
+                  :class="doneTitleClass"
                 >
                   {{ t('common.damImage.upload.titleDone') }}
                 </div>
