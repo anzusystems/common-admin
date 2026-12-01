@@ -9,7 +9,6 @@ import ADatatableConfigButton from '@/domains/filters/datatable/components/AData
 import ADatetime from '@/domains/ui/datetime/components/ADatetime.vue'
 import ATableCopyIdButton from '@/domains/ui/buttons/table/components/ATableCopyIdButton.vue'
 import ACachedChip from '@/domains/cached/components/ACachedChip.vue'
-import { SORT_BY_ID } from '@/domains/filters/datatable/utils/datatableColumns'
 import type { AxiosClientFn } from '@/domains/api/utils/client'
 import ADatatableOrdering from '@/domains/filters/datatable/components/ADatatableOrdering.vue'
 import ADatatablePagination from '@/domains/filters/datatable/components/ADatatablePagination.vue'
@@ -59,9 +58,14 @@ const props = withDefaults(
     impersonate?: ((user: AnzuUser) => void) | undefined
     canImpersonate?: boolean
     /**
+     * What "Most recent" and "Oldest" sort by. cms ids grow with creation, so `id` serves.
+     * dam ids come from the SSO, not in creation order, so dam passes `createdAt`.
+     */
+    orderingVariant?: 'id' | 'createdAt'
+    /**
      * Filter fields this system adds to the shared three.
-     * Not part of the shared list because the same filter is a different query per system:
-     * cms uses `memberOf`, dam uses `custom`, and `allowedSites` exists only in cms.
+     * Not part of the shared list because the systems differ: cms adds `allowedSites`, Content Hub `consumerClients`,
+     * dam `lastName`, and each picks its groups (`memberOf`) from its own backend.
      * A plain field is drawn by the generic renderer. A field that
      * needs a remote autocomplete comes in through `#filter.<name>`.
      */
@@ -82,6 +86,7 @@ const props = withDefaults(
     systemColumns: () => [],
     impersonate: undefined,
     canImpersonate: false,
+    orderingVariant: 'id',
     filterFields: () => [],
     filterClient: undefined,
     filterUserId: undefined,
@@ -131,7 +136,7 @@ const { resetFilter, submitFilter, loadStoredFilters } = useFilterHelpers(filter
   storeFiltersLocalStorage: anzuUserFilterStorageKey(props.system),
 })
 
-const { pagination } = usePagination(SORT_BY_ID)
+const { pagination } = usePagination(props.orderingVariant)
 provide(DatatablePaginationKey, pagination)
 
 const { columnsVisible, columnsAll, columnsHidden } = createDatatableColumnsConfig(
@@ -225,7 +230,7 @@ defineExpose({
       <div class="d-flex align-center">
         <VSpacer />
         <ADatatableOrdering
-          variant="id"
+          :variant="orderingVariant"
           @sort-by-change="submitFilterAction"
         />
         <ADatatableConfigButton

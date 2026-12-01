@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref, unref, type Ref } from 'vue'
+import { defineComponent, h, nextTick, ref, unref, watch, type Ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, useRoute } from 'vue-router'
 import { useUnsavedChangesGuard } from '@/domains/unsavedGuard/composables/useUnsavedChangesGuard'
 
@@ -472,5 +472,211 @@ describe('useUnsavedChangesGuard — route-leave guard (router harness)', () => 
     await flushPromises()
     expect(api().promptOpen.value).toBe(false)
     expect(router.currentRoute.value.path).toBe('/other')
+  })
+})
+
+// #87744: in-component leave guards run before the app's global `beforeEach`, so a page the user may not open is
+// refused only after they agreed to leave. Its redirect starts a new navigation from the still-dirty page.
+describe('useUnsavedChangesGuard — a global guard redirects the agreed leave', () => {
+  let routed: VueWrapper | null = null
+  afterEach(() => {
+    routed?.unmount()
+    routed = null
+  })
+
+  const mountWithAcl = (dirty: Ref<boolean>) => {
+    let api!: ReturnType<typeof useUnsavedChangesGuard>
+    const prompts = ref(0)
+    const Guarded = defineComponent({
+      setup() {
+        api = useUnsavedChangesGuard({ sources: [dirty], guardWindowUnload: false })
+        watch(
+          api.promptOpen,
+          (open) => {
+            if (open) prompts.value++
+          },
+          { flush: 'sync' }
+        )
+        return () => h('div', 'guarded')
+      },
+    })
+    const Page = defineComponent({ setup: () => () => h('div', 'page') })
+    const unauthorizedOpens = ref(true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: Guarded },
+        { path: '/items/:id', component: Guarded },
+        { path: '/other', component: Page },
+        { path: '/forbidden', component: Page, meta: { deniedTo: '/unauthorized' } },
+        { path: '/forbidden-too', component: Page, meta: { deniedTo: '/unauthorized' } },
+        { path: '/expired', component: Page, meta: { deniedTo: '/forbidden' } },
+        { path: '/old', redirect: '/forbidden' },
+        { path: '/closed', component: Page, beforeEnter: () => false },
+        { path: '/unauthorized', component: Page, beforeEnter: () => unauthorizedOpens.value },
+      ],
+    })
+    router.beforeEach((to) => {
+      if (to.query.deny) return '/unauthorized'
+      return to.meta.deniedTo as string | undefined
+    })
+    // beforeResolve runs after the update guards, the only global guard that does.
+    router.beforeResolve((to) => (to.params.id === 'denied' ? '/unauthorized' : undefined))
+    routed = mount(defineComponent({ setup: () => () => h(RouterView) }), { global: { plugins: [router] } })
+    return { router, api: () => api, prompts, unauthorizedOpens }
+  }
+
+  it.each([
+    ['/forbidden', 'a page the user may not open'],
+    ['/old', 'a record redirect to it'],
+    ['/expired', 'a redirect of the redirect'],
+  ])('asks once for %s (%s) and ends on the redirect', async (path) => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    const nav = router.push(path)
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    api().resolvePrompt(true)
+    await flushPromises()
+    // A second prompt would hold the redirect, so check before awaiting the navigation.
+    expect(prompts.value).toBe(1)
+    expect(api().promptOpen.value).toBe(false)
+    await nav
+    expect(router.currentRoute.value.path).toBe('/unauthorized')
+  })
+
+  it('stays on the page when the user cancels', async () => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    const nav = router.push('/forbidden')
+    await flushPromises()
+    api().resolvePrompt(false)
+    await nav
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(api().promptOpen.value).toBe(false)
+    expect(prompts.value).toBe(1)
+  })
+
+  it('asks once when the path change is redirected after the update guard', async () => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/items/1')
+    await flushPromises()
+
+    const nav = router.push('/items/denied')
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    api().resolvePrompt(true)
+    await flushPromises()
+    expect(prompts.value).toBe(1)
+    expect(api().promptOpen.value).toBe(false)
+    await nav
+    expect(router.currentRoute.value.path).toBe('/unauthorized')
+  })
+
+  it('asks again on a later leave after the redirect passed', async () => {
+    const { router, api, prompts, unauthorizedOpens } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    // The redirect passes this page's guard, then the denial page itself refuses: the page stays, still dirty.
+    unauthorizedOpens.value = false
+    const nav = router.push('/forbidden')
+    await flushPromises()
+    api().resolvePrompt(true)
+    await flushPromises()
+    expect(prompts.value).toBe(1)
+    expect(api().promptOpen.value).toBe(false)
+    await nav
+    expect(router.currentRoute.value.path).toBe('/')
+
+    unauthorizedOpens.value = true
+    const again = router.push('/forbidden')
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    expect(prompts.value).toBe(2)
+    api().resolvePrompt(false)
+    await again
+    await flushPromises()
+
+    const other = router.push('/other')
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    expect(prompts.value).toBe(3)
+    api().resolvePrompt(false)
+    await other
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('asks for a redirect of another navigation than the agreed one', async () => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    // Agreed, then refused by the route itself: the agreement outlives it until the next prompt.
+    const closed = router.push('/closed')
+    await flushPromises()
+    api().resolvePrompt(true)
+    await closed
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+
+    // A query change keeps the page without asking; its redirect leaves the page and was not agreed to.
+    const denied = router.push('/?deny=1')
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    expect(prompts.value).toBe(2)
+    api().resolvePrompt(false)
+    await denied
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('lets the redirect of the later of two leaves waiting on one prompt through', async () => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    void router.push('/forbidden')
+    await flushPromises()
+    const nav = router.push('/forbidden-too')
+    await flushPromises()
+    api().resolvePrompt(true)
+    await flushPromises()
+    expect(prompts.value).toBe(1)
+    expect(api().promptOpen.value).toBe(false)
+    await nav
+    expect(router.currentRoute.value.path).toBe('/unauthorized')
+    expect(router.currentRoute.value.redirectedFrom?.path).toBe('/forbidden-too')
+  })
+
+  it('asks again on the page opened anew after the redirect', async () => {
+    const { router, api, prompts } = mountWithAcl(ref(true))
+    await router.push('/')
+    await flushPromises()
+
+    const nav = router.push('/forbidden')
+    await flushPromises()
+    api().resolvePrompt(true)
+    await flushPromises()
+    expect(prompts.value).toBe(1)
+    await nav
+    expect(router.currentRoute.value.path).toBe('/unauthorized')
+
+    await router.push('/')
+    await flushPromises()
+    const again = router.push('/forbidden')
+    await flushPromises()
+    expect(api().promptOpen.value).toBe(true)
+    expect(prompts.value).toBe(2)
+    api().resolvePrompt(false)
+    await again
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
   })
 })

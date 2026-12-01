@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { AxiosInstance } from 'axios'
 import AAnzuUserDatatable from '@/domains/anzuUser/components/AAnzuUserDatatable.vue'
+import ADatatableOrdering from '@/domains/filters/datatable/components/ADatatableOrdering.vue'
 import { resetAnzuUserListFilters } from '@/domains/anzuUser/filter/anzuUserFilter'
 import { resetCachedPermissionGroupRegistries } from '@/domains/permission/group/composables/cachedPermissionGroups'
 import type { AnzuUser } from '@/shared/types/AnzuUser'
@@ -36,7 +37,7 @@ const router = createRouter({
 let mounted: VueWrapper | null = null
 let pinia = createPinia()
 
-const mountDatatable = async (slots: Record<string, string> = {}) => {
+const mountDatatable = async (slots: Record<string, string> = {}, props: Record<string, unknown> = {}) => {
   const get = vi.fn().mockImplementation((url: string) => {
     // The group cache asks the permission-group endpoint; the list asks the user one.
     if (url.includes('permission-group')) {
@@ -58,8 +59,10 @@ const mountDatatable = async (slots: Record<string, string> = {}) => {
       system: 'weather',
       detailRoute: () => '/',
       editRoute: () => '/',
+      ...props,
     },
     slots,
+    attachTo: document.body,
   })
   await flushPromises()
   await vi.waitFor(() => expect(get).toHaveBeenCalled())
@@ -67,7 +70,28 @@ const mountDatatable = async (slots: Record<string, string> = {}) => {
   return { wrapper: mounted, get }
 }
 
+const listUrls = (get: Mock) =>
+  get.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes('permission-group'))
+
+const pickOrdering = async (title: string) => {
+  // The activator is bound after mount; a click before that opens nothing.
+  await flushPromises()
+  ;(mounted!.findComponent(ADatatableOrdering).find('.v-btn').element as HTMLElement).click()
+  await vi.waitFor(() => {
+    if (!document.querySelector('.v-overlay--active .v-list-item')) throw new Error('menu not open')
+  })
+  const item = Array.from(document.querySelectorAll('.v-overlay--active .v-list-item')).find(
+    (el) => el.textContent?.trim() === title
+  )
+  if (!item) throw new Error(`No option "${title}"`)
+  ;(item as HTMLElement).click()
+  await flushPromises()
+}
+
 beforeEach(async () => {
+  // The list keeps its sort in the address and in local storage; a sort picked in one test must not open the next.
+  localStorage.clear()
+  window.history.replaceState(window.history.state, '', location.pathname + location.search)
   pinia = createPinia()
   setActivePinia(pinia)
   resetAnzuUserListFilters()
@@ -118,5 +142,28 @@ describe('AAnzuUserDatatable', () => {
 
     expect(wrapper.find('.creator').exists()).toBe(true)
     expect(wrapper.find('tbody br').exists()).toBe(true)
+  })
+
+  it('sorts by id unless the admin says otherwise', async () => {
+    // cms ids grow with creation, and its user lists always sorted by them.
+    const { get } = await mountDatatable()
+
+    expect(listUrls(get)[0]).toContain('order[id]=desc')
+    expect(listUrls(get)[0]).not.toContain('order[createdAt]')
+  })
+
+  it('sorts by createdAt when the admin asks for it, both ways', async () => {
+    // dam ids come from the SSO, so the newest user is not the highest id.
+    const { get } = await mountDatatable({}, { orderingVariant: 'createdAt' })
+    expect(listUrls(get)[0]).toContain('order[createdAt]=desc')
+    expect(listUrls(get)[0]).not.toContain('order[id]')
+
+    get.mockClear()
+    await pickOrdering('Oldest')
+    await vi.waitFor(() => expect(listUrls(get).at(-1)).toContain('order[createdAt]=asc'))
+
+    get.mockClear()
+    await pickOrdering('Most recent')
+    await vi.waitFor(() => expect(listUrls(get).at(-1)).toContain('order[createdAt]=desc'))
   })
 })

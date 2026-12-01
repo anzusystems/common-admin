@@ -1,5 +1,5 @@
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocation, type RouteLocationNormalized } from 'vue-router'
 import {
   provideUnsavedSectionRegistry,
   type UnsavedSectionDescriptor,
@@ -133,6 +133,12 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   let pendingResolvers: ((discard: boolean) => void)[] = []
   let acknowledgedOnce = false
   let acknowledgeTimer: ReturnType<typeof setTimeout> | null = null
+  // The navigation the user agreed to leave for. Global `beforeEach` guards run after this page's leave guard, so one
+  // that redirects it (a page the user may not open → /unauthorized) starts a new navigation from this still-dirty
+  // page. vue-router gives every redirect in that chain this very location object as `redirectedFrom`, so they pass
+  // without a second prompt. A new navigation never carries it, so a later leave asks again. A route record's own
+  // redirect (/old → /new) has set `redirectedFrom` before the leave guard, and the chain keeps that one.
+  let agreedLeave: RouteLocation | RouteLocationNormalized | null = null
 
   const clearAcknowledgeTimer = () => {
     if (acknowledgeTimer !== null) {
@@ -147,6 +153,7 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
       clearAcknowledgeTimer()
       return Promise.resolve(true)
     }
+    agreedLeave = null
     return new Promise((resolve) => {
       pendingResolvers.push(resolve)
       promptOpen.value = true
@@ -180,9 +187,11 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   // A Ref option is read at event time.
   if (options.guardRoute !== false && getCurrentInstance()) {
     try {
-      const guardLeave = async () => {
+      const guardLeave = async (to: RouteLocationNormalized) => {
         if (!resolveBool(options.guardRoute, true) || !hasUnsavedChanges.value) return true
+        if (agreedLeave !== null && to.redirectedFrom === agreedLeave) return true
         const discard = await askToLeave()
+        if (discard) agreedLeave = to.redirectedFrom ?? to
         return discard
       }
       onBeforeRouteLeave(guardLeave)
@@ -190,7 +199,7 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
       // Admins key their view by path and remount it, including child routes under a guarded parent.
       // Any path change asks. Where the view is not keyed by path, this is one
       // extra prompt, never lost changes. Query and hash changes keep the page.
-      onBeforeRouteUpdate((to, from) => (to.path === from.path ? true : guardLeave()))
+      onBeforeRouteUpdate((to, from) => (to.path === from.path ? true : guardLeave(to)))
     } catch {
       // Not in a route context — skip silently.
     }
@@ -243,6 +252,7 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   const stop = () => {
     if (stopped) return
     stopped = true
+    agreedLeave = null
     // An open prompt would leave whoever awaits askToLeave() pending forever; "stay" is safe.
     resolvePrompt(false)
     disposers.forEach((dispose) => dispose())
