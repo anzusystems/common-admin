@@ -677,6 +677,8 @@ import {
   FilterDataKey,
   FilterInnerConfigKey,
   FilterInnerDataKey,
+  FilterSelectedKey,
+  FilterSubmitResetCounterKey,
 } from '@/domains/filters/utils/filterInjectionKeys'
 import {
   buildFilterHash,
@@ -1410,6 +1412,8 @@ export {
   FilterDataKey,
   FilterInnerConfigKey,
   FilterInnerDataKey,
+  FilterSelectedKey,
+  FilterSubmitResetCounterKey,
   ADatatableOrdering,
   ADatatablePagination,
   DatatablePaginationKey,

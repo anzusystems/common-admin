@@ -28,7 +28,8 @@ if (isUndefined(filterConfig) || isUndefined(filterData)) {
   throw new Error('Incorrect provide/inject config.')
 }
 
-provide(FilterSubmitResetCounterKey, ref(0))
+const submitResetCounter = ref(0)
+provide(FilterSubmitResetCounterKey, submitResetCounter)
 const filterSelected = ref<Map<string, ValueObjectOption<string | number>[]>>(new Map())
 provide(FilterSelectedKey, filterSelected)
 
@@ -44,6 +45,7 @@ const submitFilter = () => {
 const resetFilter = () => {
   clearAll(filterData, filterConfig)
   clearAllFilterSelected(filterData, filterConfig, filterSelected)
+  submitResetCounter.value++
 }
 
 defineExpose({ resetFilter })

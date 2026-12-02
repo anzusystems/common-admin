@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n'
-import { computed, inject } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { isNull, isUndefined } from '@/shared/utils/common'
 import {
   FilterConfigKey,
@@ -66,7 +66,6 @@ const modelValue = computed({
     if (newValue?.value === 1) returnValue = true
     if (newValue?.value === 0) returnValue = false
     filterData[props.name] = returnValue
-    updateSelected()
     filterConfig.touched = true
     emit('change')
   },
@@ -93,7 +92,7 @@ const { clearOne } = useFilterClearHelpers()
 
 const clearField = () => {
   clearOne(props.name, filterData, filterConfig)
-  filterSelected.value.delete(props.name)
+  updateSelected()
 }
 
 const updateSelected = () => {
@@ -103,6 +102,10 @@ const updateSelected = () => {
   }
   filterSelected.value.set(props.name, [{ title: modelValue.value.title, value: modelValue.value.value }])
 }
+
+watch(() => filterData[props.name], updateSelected, { immediate: true })
+// A reset or a bookmark drops the chips, and a value it leaves unchanged runs no watcher.
+watch(submitResetCounter, updateSelected)
 </script>
 
 <template>

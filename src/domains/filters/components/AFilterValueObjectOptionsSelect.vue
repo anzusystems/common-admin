@@ -78,7 +78,7 @@ const { clearOne } = useFilterClearHelpers()
 
 const clearField = () => {
   clearOne(props.name, filterData, filterConfig)
-  filterSelected.value.delete(props.name)
+  updateSelected(filterData[props.name])
 }
 
 const updateSelected = (newValue: AllowedFilterValues) => {
@@ -113,6 +113,8 @@ watch(
   },
   { immediate: true }
 )
+// A reset or a bookmark drops the chips, and a value it leaves unchanged runs no watcher.
+watch(submitResetCounter, () => updateSelected(filterData[props.name]))
 </script>
 
 <template>

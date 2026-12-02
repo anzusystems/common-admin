@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, inject } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ADatetimePicker from '@/domains/ui/datetime/components/ADatetimePicker.vue'
 import {
@@ -50,7 +50,6 @@ const modelValue = computed({
   },
   set(newValue: DatetimeUTCNullable) {
     filterData[props.name] = newValue
-    updateSelected()
     filterConfig.touched = true
     emit('change')
   },
@@ -69,7 +68,7 @@ const { clearOne } = useFilterClearHelpers()
 
 const clearField = () => {
   clearOne(props.name, filterData, filterConfig)
-  filterSelected.value.delete(props.name)
+  updateSelected()
   // `clearOne` writes the value the picker was about to emit, so the picker skips its emit as unchanged.
   // The model setter never runs, so the bookkeeping happens here.
   filterConfig.touched = true
@@ -77,14 +76,16 @@ const clearField = () => {
 }
 
 const updateSelected = () => {
-  // This component has no watcher on `filterData`, so `updateSelected` runs only from the model setter.
-  // `ADatetimePicker` suppresses that for programmatic changes, so deleting the chip here would be dead code.
-  // Known gap: a datetime restored from a hash or local storage shows no chip.
-  // Adding the watcher makes `clearField` recreate the chip for a non-empty
-  // default and adds datetime chips to eight lists that have none.
-  if (!isString(modelValue.value) || modelValue.value.length === 0) return
+  if (!isString(modelValue.value) || modelValue.value.length === 0) {
+    filterSelected.value.delete(props.name)
+    return
+  }
   filterSelected.value.set(props.name, [{ title: dateTimePretty(modelValue.value), value: modelValue.value }])
 }
+
+watch(() => filterData[props.name], updateSelected, { immediate: true })
+// A reset or a bookmark drops the chips, and a value it leaves unchanged runs no watcher.
+watch(submitResetCounter, updateSelected)
 </script>
 
 <template>

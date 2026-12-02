@@ -10,6 +10,7 @@ import {
 } from '@/domains/filters/utils/filterInjectionKeys'
 import type { FilterConfig, FilterData } from '@/domains/filters/composables/filterFactory'
 import type { ValueObjectOption } from '@/shared/types/ValueObject'
+import { dateTimePretty } from '@/shared/utils/datetime'
 
 const FEBRUARY_2023 = '2023-02-08T08:17:29.000000Z'
 const DEFAULT_DAY = '2020-01-01T09:15:00.000000Z'
@@ -77,14 +78,16 @@ describe('AFilterDatetimePicker', () => {
     expect(changes.count).toBe(1)
   })
 
-  it('returns to the default and drops the chip when cleared with a default', async () => {
+  it('returns to the default and shows its chip when cleared with a default', async () => {
     const { filterData, filterSelected } = mountFilter(FEBRUARY_2023, DEFAULT_DAY)
 
     clearIcon()!.click()
     await flushPromises()
 
     expect(filterData.publishedAt).toBe(DEFAULT_DAY)
-    expect(filterSelected.value.has('publishedAt')).toBe(false)
+    expect(filterSelected.value.get('publishedAt')).toEqual([
+      { title: dateTimePretty(DEFAULT_DAY), value: DEFAULT_DAY },
+    ])
     expect(clearIcon()).toBeNull()
   })
 })
