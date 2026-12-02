@@ -111,22 +111,45 @@ describe('clearOneFilterSelected with a chip value missing from the data', () =>
     const { filterData, filterConfig } = setup(fields)
     filterData.ids = [7, 8]
     // Chip values from the API are strings, while the data came back from the hash as numbers.
-    const selected = ref(
-      new Map<string, ValueObjectOption<string | number>[]>([
+    const chips = new Map<string, ValueObjectOption<string | number>[]>([
+      [
+        'ids',
         [
-          'ids',
-          [
-            { title: 'A', value: '007' },
-            { title: 'B', value: '008' },
-          ],
+          { title: 'A', value: '007' },
+          { title: 'B', value: '008' },
         ],
-      ])
-    )
+      ],
+    ])
 
-    useFilterClearHelpers().clearOneFilterSelected('ids', '007', filterData, filterConfig, selected)
+    useFilterClearHelpers().clearOneFilterSelected('ids', '007', filterData, filterConfig, ref(chips))
 
     // splice(-1) used to drop 8 and keep 7, the chip that was closed.
     expect(filterData.ids).toEqual([7, 8])
+    // The chip stays with the value the query keeps.
+    expect(chips.get('ids')).toEqual([
+      { title: 'A', value: '007' },
+      { title: 'B', value: '008' },
+    ])
+  })
+
+  it('takes the chip out with the value it names', () => {
+    const fields = [{ name: 'ids', default: [] as number[] }] as const satisfies readonly MakeFilterOption[]
+    const { filterData, filterConfig } = setup(fields)
+    filterData.ids = [7, 8]
+    const chips = new Map<string, ValueObjectOption<string | number>[]>([
+      [
+        'ids',
+        [
+          { title: 'A', value: 7 },
+          { title: 'B', value: 8 },
+        ],
+      ],
+    ])
+
+    useFilterClearHelpers().clearOneFilterSelected('ids', 7, filterData, filterConfig, ref(chips))
+
+    expect(filterData.ids).toEqual([8])
+    expect(chips.get('ids')).toEqual([{ title: 'B', value: 8 }])
   })
 })
 

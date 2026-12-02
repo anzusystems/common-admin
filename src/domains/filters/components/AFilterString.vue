@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isArray, isBoolean, isNumber, isString, isUndefined } from '@/shared/utils/common'
+import { isArray, isNumber, isString, isUndefined } from '@/shared/utils/common'
 import { useFilterClearHelpers } from '@/domains/filters/composables/filterFactory'
 import {
   FilterConfigKey,
@@ -100,7 +100,7 @@ const updateSelected = () => {
 watch(
   () => filterData[props.name],
   (newValue, oldValue) => {
-    if (newValue === oldValue || isBoolean(newValue)) return
+    if (newValue === oldValue) return
     updateSelected()
   },
   { immediate: true }

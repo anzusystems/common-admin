@@ -2,7 +2,7 @@
 import { useFilterClearHelpers } from '@/domains/filters/composables/filterFactory'
 import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isBoolean, isNumber, isString, isUndefined } from '@/shared/utils/common'
+import { isArray, isNumber, isString, isUndefined } from '@/shared/utils/common'
 import {
   FilterConfigKey,
   FilterDataKey,
@@ -79,23 +79,25 @@ const clearField = () => {
 }
 
 const updateSelected = () => {
-  if (isNumber(modelValue.value)) {
-    filterSelected.value.set(props.name, [{ title: modelValue.value + '', value: modelValue.value }])
-    return
-  }
+  // A field with an array default (`variant: 'in'`) comes back from a hash or a bookmark as an array, of one value too.
+  const values: unknown[] = isArray(modelValue.value) ? modelValue.value : [modelValue.value]
+  const items = values.filter((item) => isNumber(item) || (isString(item) && item.length > 0)) as (string | number)[]
   // `null` arrives when the filter is reset from outside. Loading a hash clears every field first.
   // The chip must be removed too, or it names a value the query no longer has.
-  if (!isString(modelValue.value) || modelValue.value.length === 0) {
+  if (items.length === 0) {
     filterSelected.value.delete(props.name)
     return
   }
-  filterSelected.value.set(props.name, [{ title: modelValue.value, value: modelValue.value }])
+  filterSelected.value.set(
+    props.name,
+    items.map((item) => ({ title: String(item), value: item }))
+  )
 }
 
 watch(
   () => filterData[props.name],
   (newValue, oldValue) => {
-    if (newValue === oldValue || isBoolean(newValue)) return
+    if (newValue === oldValue) return
     updateSelected()
   },
   { immediate: true }

@@ -14,7 +14,7 @@ import { type AllowedFilterValues, useFilterClearHelpers } from '@/domains/filte
 const props = withDefaults(
   defineProps<{
     name: string
-    items: ValueObjectOption<string | number>[]
+    items: ValueObjectOption<string | number | boolean>[]
     dataCy?: string
   }>(),
   {
@@ -83,38 +83,51 @@ const clearField = () => {
 
 const updateSelected = (newValue: AllowedFilterValues) => {
   // `null` arrives when the filter is reset from outside. Loading a hash clears every field first.
-  // Falling through to `items.find` finds nothing and leaves the old chip naming a value the query no longer has.
   if (isNull(newValue) || isUndefined(newValue) || (isArray(newValue) && newValue.length === 0)) {
     filterSelected.value.delete(props.name)
     return
   }
-  if (isArray(newValue)) {
-    filterSelected.value.set(
-      props.name,
-      newValue.map((modelItemValue) => {
-        const found = props.items.find((item) => item.value === modelItemValue)
-        if (found) return { title: found.title, value: found.value }
-        return { title: modelItemValue as string, value: modelItemValue as string }
-      })
-    )
+  // The hash and a bookmark give 'true' and 'false' back as booleans. Only an option names one: shown as it is,
+  // `true` would not be the value the query has.
+  if (isBoolean(newValue)) {
+    const found = optionOf(newValue)
+    if (found) filterSelected.value.set(props.name, [found])
+    else filterSelected.value.delete(props.name)
     return
   }
-  const found = props.items.find((item) => item.value === newValue)
-  if (found) {
-    filterSelected.value.set(props.name, [{ title: found.title as string, value: found.value as string }])
-  }
+  // A value the options do not have (yet) shows as it is, rather than keeping the chip of the value before.
+  const values: (string | number)[] = isArray(newValue) ? newValue : [newValue]
+  filterSelected.value.set(
+    props.name,
+    values.map((value) => optionOf(value) ?? { title: String(value), value })
+  )
+}
+
+// The hash and a bookmark give a numeric code back as a number, so an option is also found by its text.
+const optionOf = (value: string | number | boolean): ValueObjectOption<string | number> | undefined => {
+  const found =
+    props.items.find((item) => item.value === value) ?? props.items.find((item) => String(item.value) === String(value))
+  if (!found) return undefined
+  // The chips hold strings and numbers.
+  return { title: found.title, value: isBoolean(found.value) ? String(found.value) : found.value }
 }
 
 watch(
   () => filterData[props.name],
   (newValue, oldValue) => {
-    if (newValue === oldValue || isBoolean(newValue)) return
+    if (newValue === oldValue) return
     updateSelected(newValue)
   },
   { immediate: true }
 )
 // A reset or a bookmark drops the chips, and a value it leaves unchanged runs no watcher.
 watch(submitResetCounter, () => updateSelected(filterData[props.name]))
+// Options loaded from the API arrive after a value restored from the hash or local storage.
+watch(
+  () => props.items,
+  () => updateSelected(filterData[props.name]),
+  { deep: true }
+)
 </script>
 
 <template>

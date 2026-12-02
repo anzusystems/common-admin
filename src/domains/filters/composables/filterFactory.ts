@@ -247,34 +247,41 @@ export function useFilterClearHelpers<
     filterSelected: Ref<Map<string, ValueObjectOption<string | number>[]>>
   ) => {
     if (!isClearable(name, filterConfig)) return
+    const key = name as keyof FilterData<F>
     const config = filterConfig.fields[name as keyof FilterConfig<F>['fields']]
+    const value = filterData[key]
+    const write = (field: keyof FilterData<F>, newValue: AllowedFilterValues): boolean => {
+      if (isSameFilterValue(filterData[field], newValue)) return false
+      filterData[field] = newValue
+      return true
+    }
+    let changed = false
+    if (config.type === 'timeInterval' && config.related) {
+      const from = write(key, config.default)
+      const until = write(
+        config.related as keyof FilterData<F>,
+        filterConfig.fields[config.related as keyof FilterConfig<F>['fields']].default
+      )
+      changed = from || until
+    } else if (isArray(value)) {
+      const foundIndex = value.findIndex((item) => String(item) === String(optionValue))
+      if (foundIndex !== -1) {
+        const newArray = [...toRaw(value)]
+        newArray.splice(foundIndex, 1)
+        changed = write(key, newArray as AllowedFilterValues)
+      }
+    } else if (isString(value) || isNumber(value) || isBoolean(value)) {
+      changed = write(key, config.default)
+    }
+    // The chip goes only with the value it names. A chip the data has no value for (the API's '007' for the
+    // hash's 7) stays, and so does the data: dropping the chip alone would hide a value the query keeps.
+    if (!changed) return
     const selectedFound = filterSelected.value.get(name)
     if (selectedFound && selectedFound.length === 1) {
       filterSelected.value.delete(name)
     } else if (selectedFound) {
-      const foundIndex = selectedFound.findIndex((item) => item.value === optionValue)
-      if (foundIndex !== -1) selectedFound.splice(foundIndex, 1)
-    }
-    if (config.type === 'timeInterval' && config.related) {
-      filterData[name as keyof FilterData<F>] = config.default
-      filterData[config.related as keyof FilterData<F>] =
-        filterConfig.fields[config.related as keyof FilterConfig<F>['fields']].default
-    } else if (
-      isArray(filterData[name as keyof FilterData<F>]) &&
-      (filterData[name as keyof FilterData<F>] as any[]).length > 0
-    ) {
-      const foundIndex = (filterData[name as keyof FilterData<F>] as any[]).findIndex(
-        (item) => String(item) === String(optionValue)
-      )
-      if (foundIndex !== -1) {
-        const newArray = [...toRaw(filterData[name as keyof FilterData<F>] as any[])]
-        newArray.splice(foundIndex, 1)
-        filterData[name as keyof FilterData<F>] = newArray as AllowedFilterValues
-      }
-    } else if (isString(filterData[name as keyof FilterData<F>]) || isNumber(filterData[name as keyof FilterData<F>])) {
-      filterData[name as keyof FilterData<F>] = config.default
-    } else if (isBoolean(filterData[name as keyof FilterData<F>])) {
-      filterData[name as keyof FilterData<F>] = config.default
+      const chipIndex = selectedFound.findIndex((item) => item.value === optionValue)
+      if (chipIndex !== -1) selectedFound.splice(chipIndex, 1)
     }
   }
 

@@ -357,6 +357,21 @@ watch(
   },
   { immediate: true }
 )
+
+/** Whether the field shows labels of exactly this value, in any order. */
+const showsValue = (value: unknown) => {
+  const shown = (isArray(selected.value) ? selected.value : isEmpty(selected.value) ? [] : [selected.value]).map(
+    (item: ValueObjectOption<T>) => String(item.value)
+  )
+  const values = isArray(value) ? value : isEmpty(value) ? [] : [value]
+  return shown.length === values.length && values.every((item) => shown.includes(String(item)))
+}
+
+// A reset or a bookmark drops the chips, and a value it leaves unchanged runs no watcher. The labels already read are
+// put back only while they name the value; a value still being read gets its chip when the read ends.
+watch(submitResetCounter, () => {
+  if (showsValue(filterData[props.name])) updateFilterSelected(selected.value)
+})
 </script>
 
 <template>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { type Component, type DefineComponent, defineComponent, h } from 'vue'
+import { type Component, type DefineComponent, defineComponent, h, onMounted, provide, ref } from 'vue'
 import AFilterWrapper from '@/domains/filters/components/AFilterWrapper.vue'
 import AFilterWrapperSidebar from '@/domains/filters/components/AFilterWrapperSidebar.vue'
 import AFilterBooleanSelect from '@/domains/filters/components/AFilterBooleanSelect.vue'
@@ -8,6 +8,8 @@ import AFilterDatetimePicker from '@/domains/filters/components/AFilterDatetimeP
 import AFilterString from '@/domains/filters/components/AFilterString.vue'
 import AFilterValueObjectOptionsSelect from '@/domains/filters/components/AFilterValueObjectOptionsSelect.vue'
 import FiltersSelected from '@/domains/filters/components/FiltersSelected.vue'
+import AFilterRemoteAutocomplete from '@/domains/remoteAutocomplete/components/AFilterRemoteAutocomplete.vue'
+import AFilterRemoteAutocompleteWithMinimal from '@/domains/remoteAutocomplete/components/AFilterRemoteAutocompleteWithMinimal.vue'
 import ADatetimePicker from '@/domains/ui/datetime/components/ADatetimePicker.vue'
 import {
   createFilter,
@@ -17,7 +19,13 @@ import {
   useDatatableList,
   useFilterHelpers,
 } from '@/domains/filters/composables/filterFactory'
-import { FilterConfigKey, FilterDataKey } from '@/domains/filters/utils/filterInjectionKeys'
+import {
+  FilterConfigKey,
+  FilterDataKey,
+  FilterInnerConfigKey,
+  FilterInnerDataKey,
+} from '@/domains/filters/utils/filterInjectionKeys'
+import type { ValueObjectOption } from '@/shared/types/ValueObject'
 import { usePagination } from '@/domains/api/composables/pagination'
 import { dateTimePretty } from '@/shared/utils/datetime'
 import type { UserAdminConfig } from '@/domains/filters/bookmarks/types/UserAdminConfig'
@@ -173,6 +181,21 @@ describe('filter chips follow the value of every field', () => {
 
     expect(filterData.ids).toEqual([7])
     expect(chips()).toEqual({ ...DEFAULT_CHIPS, Ids: ['7 ×'] })
+  })
+
+  it('drops the chip of a text and a number field the hash turns into a boolean, not keeping the value before', async () => {
+    // The loader gives 'true' and 'false' back as booleans whatever the field, and the store kept the last visit's values.
+    setHash('#text=true&count=false~')
+    const { filterData } = mountList({
+      prepare: (data) => {
+        data.text = 'abc'
+        data.count = 5
+      },
+    })
+    await flushPromises()
+
+    expect(filterData).toMatchObject({ text: true, count: false })
+    expect(chips()).toEqual(DEFAULT_CHIPS)
   })
 
   it('shows a chip for a false boolean from the hash', async () => {
@@ -364,5 +387,211 @@ describe('AFilterWrapperSidebar', () => {
     await flushPromises()
 
     expect(chips()).toEqual(DEFAULT_CHIPS)
+  })
+})
+
+describe('chips of fields whose options or labels arrive after the value', () => {
+  // Options the select loads from the API after it mounted, as admin-forum's `FilterCodexSelect` does.
+  let resolveCodexes: (items: ValueObjectOption<number>[]) => void = () => {}
+  const AsyncCodexSelect = defineComponent({
+    props: { name: { type: String, required: true } },
+    setup(props) {
+      const items = ref<ValueObjectOption<number>[]>([])
+      onMounted(async () => {
+        items.value = await new Promise((resolve) => {
+          resolveCodexes = resolve
+        })
+      })
+      return () => h(AFilterValueObjectOptionsSelect, { name: props.name, items: items.value })
+    },
+  })
+
+  const lateFields = [
+    { name: 'codex', default: null, titleT: 'Codex' },
+    { name: 'status', default: null, titleT: 'Status' },
+    { name: 'level', default: null, titleT: 'Level' },
+    { name: 'flag', default: null, titleT: 'Flag' },
+    { name: 'author', default: 7, titleT: 'Author' },
+    { name: 'editor', default: 3, titleT: 'Editor' },
+    { name: 'ids', type: 'integer', variant: 'in', default: [] as number[], titleT: 'Ids' },
+  ] as const satisfies readonly MakeFilterOption[]
+
+  // A read by ids can be held, to see what the chip bar shows while it runs.
+  let held: (() => void) | undefined
+  let holdNext = false
+  const authorsByIds = vi.fn((ids: (string | number)[]) => {
+    const items = ids.map((id) => ({ value: id, title: `Author ${id}` }))
+    if (!holdNext) return Promise.resolve(items)
+    holdNext = false
+    return new Promise<typeof items>((resolve) => {
+      held = () => resolve(items)
+    })
+  })
+  const editorsByIds = vi.fn(async (ids: number[]) => ids.map((id) => ({ value: id, title: `Editor ${id}` })))
+
+  const settled = async () => {
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flushPromises()
+  }
+
+  const mountLate = (prepare: (data: FilterData) => void = () => {}) => {
+    const { filterConfig, filterData } = createFilter(lateFields, createFilterStore(lateFields), {
+      system: 'chips',
+      subject: nextSubject(),
+    })
+    prepare(filterData)
+    const innerFields = [{ name: 'name' as const, default: '' }]
+    const inner = createFilter(innerFields, createFilterStore(innerFields), { system: 'chips', subject: 'inner' })
+    const Root = defineComponent({
+      setup() {
+        const { pagination } = usePagination('id')
+        useDatatableList(filterData, filterConfig, pagination, () => undefined)
+        provide(FilterInnerConfigKey, inner.filterConfig)
+        provide(FilterInnerDataKey, inner.filterData)
+        return () =>
+          h(AFilterWrapper, null, {
+            'item.codex': () => h(AsyncCodexSelect, { name: 'codex' }),
+            'item.status': () =>
+              h(AFilterValueObjectOptionsSelect, { name: 'status', items: [{ value: 'draft', title: 'Draft' }] }),
+            'item.level': () =>
+              h(AFilterValueObjectOptionsSelect, { name: 'level', items: [{ value: '2', title: 'Second' }] }),
+            'item.flag': () =>
+              h(AFilterValueObjectOptionsSelect, {
+                name: 'flag',
+                items: [
+                  { value: true, title: 'Flagged' },
+                  { value: false, title: 'Not flagged' },
+                ],
+              }),
+            'item.author': () =>
+              h(AFilterRemoteAutocomplete, {
+                name: 'author',
+                filterByField: 'name',
+                fetchItems: async () => [],
+                fetchItemsByIds: authorsByIds,
+              }),
+            'item.editor': () =>
+              h(AFilterRemoteAutocompleteWithMinimal, {
+                name: 'editor',
+                filterByField: 'name',
+                fetchItemsMinimal: async () => [],
+                fetchItemsMinimalByIds: editorsByIds,
+              }),
+          })
+      },
+    })
+    wrapper = mount(Root, { attachTo: document.body })
+    return { filterData }
+  }
+
+  afterEach(() => {
+    held = undefined
+    holdNext = false
+  })
+
+  it('shows a value restored before the options arrived as it is, then by the title of its option', async () => {
+    setHash('#codex=3~')
+    const { filterData } = mountLate()
+    await settled()
+
+    expect(filterData.codex).toBe(3)
+    expect(chips().Codex).toEqual(['3 ×'])
+
+    resolveCodexes([{ value: 3, title: 'Codex C' }])
+    await settled()
+
+    expect(chips().Codex).toEqual(['Codex C ×'])
+  })
+
+  it('replaces the chip of an option with a value the options do not have', async () => {
+    const { filterData } = mountLate()
+    await settled()
+    filterData.status = 'draft'
+    await settled()
+    expect(chips().Status).toEqual(['Draft ×'])
+
+    filterData.status = 'gone'
+    await settled()
+
+    expect(chips().Status).toEqual(['gone ×'])
+  })
+
+  it('names a boolean the hash gives back by its option', async () => {
+    setHash('#flag=true~')
+    const { filterData } = mountLate()
+    await settled()
+
+    expect(filterData.flag).toBe(true)
+    expect(chips().Flag).toEqual(['Flagged ×'])
+
+    filterData.flag = false
+    await settled()
+
+    expect(chips().Flag).toEqual(['Not flagged ×'])
+  })
+
+  it('drops the chip of a select for a boolean none of its options has, rather than show it as it is', async () => {
+    setHash('#status=true~')
+    const { filterData } = mountLate((data) => (data.status = 'draft'))
+    await settled()
+
+    expect(filterData.status).toBe(true)
+    expect(chips().Status).toBeUndefined()
+  })
+
+  it('finds the option of a numeric code the hash gives back as a number', async () => {
+    setHash('#level=2~')
+    const { filterData } = mountLate()
+    await settled()
+
+    expect(filterData.level).toBe(2)
+    expect(chips().Level).toEqual(['Second ×'])
+  })
+
+  it('shows a chip per value of an integer field with an array default, which the hash restores as an array', async () => {
+    setHash('#ids=5,7~')
+    const { filterData } = mountLate()
+    await settled()
+
+    expect(filterData.ids).toEqual([5, 7])
+    expect(chips().Ids).toEqual(['5 ×', '7 ×'])
+
+    await closeChip('Ids')
+
+    expect(filterData.ids).toEqual([7])
+    expect(chips().Ids).toEqual(['7 ×'])
+  })
+
+  it('puts back the chip of a remote field left at its default by a reset, without reading it again', async () => {
+    mountLate()
+    await settled()
+    expect(chips()).toMatchObject({ Author: ['Author 7'], Editor: ['Editor 3'] })
+    const reads = authorsByIds.mock.calls.length + editorsByIds.mock.calls.length
+
+    await wrapper!.find('[data-cy="filter-reset"]').trigger('click')
+    await settled()
+
+    expect(chips()).toMatchObject({ Author: ['Author 7'], Editor: ['Editor 3'] })
+    expect(authorsByIds.mock.calls.length + editorsByIds.mock.calls.length).toBe(reads)
+  })
+
+  it('does not put back the label of the value before while the value after a reset is still read', async () => {
+    const { filterData } = mountLate()
+    await settled()
+    filterData.author = 9
+    await settled()
+    expect(chips().Author).toEqual(['Author 9 ×'])
+
+    holdNext = true
+    await wrapper!.find('[data-cy="filter-reset"]').trigger('click')
+    await settled()
+
+    expect(chips().Author).toBeUndefined()
+
+    held!()
+    await settled()
+
+    expect(chips().Author).toEqual(['Author 7'])
   })
 })
