@@ -28,11 +28,13 @@ const props = withDefaults(
     nameFrom: string
     nameUntil: string
     allowed?: TimeIntervalToolsValue[]
+    quickOptions?: TimeIntervalToolsValue[] | undefined
     placeholder?: string | undefined
     dataCy?: string
   }>(),
   {
     allowed: undefined,
+    quickOptions: undefined,
     placeholder: undefined,
     dataCy: 'filter-time-interval',
   }
@@ -221,11 +223,79 @@ const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) =
   filterData[props.nameUntil] = null
   modelValue.value = item.value
 }
+
+const quickItems = computed(() => timeIntervalOptions.value.filter((item) => props.quickOptions?.includes(item.value)))
+const customTitle = computed(() => getTimeIntervalOption(TimeIntervalSpecialOptions.Custom)?.title)
+
+const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
+  if (modelInternal.value === item.value) {
+    onClear()
+    return
+  }
+  onInternalItemChange(item)
+}
 </script>
 
 <template>
+  <div
+    v-if="quickOptions"
+    :data-cy="dataCy"
+  >
+    <div
+      v-if="label"
+      class="text-body-small text-medium-emphasis mb-1"
+    >
+      {{ label }}
+    </div>
+    <VBtnGroup
+      class="w-100"
+      density="compact"
+      border
+      divided
+    >
+      <VBtn
+        v-for="item in quickItems"
+        :key="String(item.value)"
+        class="flex-1-1-0"
+        size="small"
+        :active="modelInternal === item.value"
+        :color="modelInternal === item.value ? 'secondary' : ''"
+        :variant="modelInternal === item.value ? 'flat' : 'text'"
+        @click.stop="onQuickClick(item)"
+      >
+        {{ item.title }}
+      </VBtn>
+      <VBtn
+        size="small"
+        :aria-label="customTitle"
+        :active="displayFromTo"
+        :color="displayFromTo ? 'secondary' : ''"
+        :variant="displayFromTo ? 'flat' : 'text'"
+        @click.stop="onEditInterval(!displayFromTo)"
+      >
+        <VIcon icon="mdi-calendar" />
+        <VTooltip
+          activator="parent"
+          location="bottom"
+        >
+          {{ customTitle }}
+        </VTooltip>
+      </VBtn>
+    </VBtnGroup>
+    <VChip
+      v-if="displayFromTo"
+      size="small"
+      closable
+      close-label="common.button.remove"
+      class="mt-2"
+      @click="onEditInterval()"
+      @click:close="onClear"
+    >
+      {{ dateTimePretty(dialogData.from) + ' - ' + dateTimePretty(dialogData.until) }}
+    </VChip>
+  </div>
   <VTextarea
-    v-if="displayFromTo"
+    v-else-if="displayFromTo"
     :label="label"
     :model-value="dateTimePretty(dialogData.from) + ' - ' + dateTimePretty(dialogData.until)"
     readonly

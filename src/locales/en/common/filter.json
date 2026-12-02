@@ -1,6 +1,7 @@
 {
   "fulltext": "Search in texts",
   "filterMinChars": "Enter at least {min} characters",
+  "more": "More filters",
   "bookmark": {
     "title": "Bookmarks",
     "name": "Name",

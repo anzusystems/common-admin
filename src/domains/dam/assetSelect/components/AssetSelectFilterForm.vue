@@ -12,6 +12,8 @@ import AssetDistributionServiceNameFilter from '@/domains/dam/assetSelect/compon
 import { DamAssetType } from '@/domains/dam/types/Asset'
 import FilterPodcastRemoteAutocomplete from '@/domains/dam/assetSelect/components/FilterPodcastRemoteAutocomplete.vue'
 import AFilterTimeInterval from '@/domains/filters/components/AFilterTimeInterval.vue'
+import AFilterMore from '@/domains/filters/components/AFilterMore.vue'
+import { TimeIntervalQuickOptions } from '@/domains/filters/composables/filterTimeIntervalTools'
 import { useCommonAdminCoreDamOptions } from '@/domains/dam/composables/commonAdminCoreDamOptions'
 import { useDamConfigName } from '@/domains/dam/composables/damConfigName'
 
@@ -69,8 +71,22 @@ watch(extSystem, (newValue, oldValue) => {
   if (newValue !== oldValue) {
     filterData.keywordIds = []
     filterData.authorIds = []
+    filterData.sourceIds = []
   }
 })
+
+const moreFiltersShown = computed(() => ({
+  createdByIds: isFilterEnabled('createdByIds'),
+  described: isFilterEnabled('described'),
+  visible: isFilterEnabled('visible'),
+  generatedBySystem: isFilterEnabled('generatedBySystem'),
+  distributedInServices:
+    (assetType.value === DamAssetType.Audio || assetType.value === DamAssetType.Video) &&
+    isFilterEnabled('distributedInServices'),
+  podcastIds: !!extSystem.value && assetType.value === DamAssetType.Audio && isFilterEnabled('podcastIds'),
+}))
+
+const showMoreFilters = computed(() => Object.values(moreFiltersShown.value).some(Boolean))
 </script>
 
 <template>
@@ -82,20 +98,25 @@ watch(extSystem, (newValue, oldValue) => {
       <AFilterString name="text" />
     </VCol>
     <VCol
-      v-if="isFilterEnabled('assetAndMainFileIds')"
-      v-bind="colProps('assetAndMainFileIds')"
+      v-if="isFilterEnabled('createdAtFrom')"
+      v-bind="colProps('createdAtFrom')"
     >
-      <AFilterString name="assetAndMainFileIds" />
+      <AFilterTimeInterval
+        name-from="createdAtFrom"
+        name-until="createdAtUntil"
+        :quick-options="TimeIntervalQuickOptions"
+      />
     </VCol>
     <template v-if="extSystem">
       <VCol
-        v-if="isFilterEnabled('keywordIds')"
-        v-bind="colProps('keywordIds')"
+        v-if="isFilterEnabled('sourceIds')"
+        v-bind="colProps('sourceIds')"
       >
-        <DamKeywordFilterRemoteAutocomplete
+        <DamAuthorFilterRemoteAutocomplete
           :key="extSystem"
-          name="keywordIds"
+          name="sourceIds"
           :ext-system="extSystem"
+          source
         />
       </VCol>
       <VCol
@@ -108,62 +129,70 @@ watch(extSystem, (newValue, oldValue) => {
           :ext-system="extSystem"
         />
       </VCol>
+      <VCol
+        v-if="isFilterEnabled('keywordIds')"
+        v-bind="colProps('keywordIds')"
+      >
+        <DamKeywordFilterRemoteAutocomplete
+          :key="extSystem"
+          name="keywordIds"
+          :ext-system="extSystem"
+        />
+      </VCol>
     </template>
     <VCol
-      v-if="isFilterEnabled('createdByIds')"
-      v-bind="colProps('createdByIds')"
+      v-if="isFilterEnabled('assetAndMainFileIds')"
+      v-bind="colProps('assetAndMainFileIds')"
     >
-      <DamUserFilterRemoteAutocomplete name="createdByIds" />
-    </VCol>
-    <VCol
-      v-if="isFilterEnabled('described')"
-      v-bind="colProps('described')"
-    >
-      <AFilterBooleanSelect name="described" />
-    </VCol>
-    <VCol
-      v-if="isFilterEnabled('visible')"
-      v-bind="colProps('visible')"
-    >
-      <AFilterBooleanSelect name="visible" />
-    </VCol>
-    <VCol
-      v-if="isFilterEnabled('generatedBySystem')"
-      v-bind="colProps('generatedBySystem')"
-    >
-      <AFilterBooleanSelect name="generatedBySystem" />
-    </VCol>
-    <VCol
-      v-if="
-        (assetType === DamAssetType.Audio || assetType === DamAssetType.Video) &&
-        isFilterEnabled('distributedInServices')
-      "
-      v-bind="colProps('distributedInServices')"
-    >
-      <AssetDistributionServiceNameFilter
-        :key="licencesKey"
-        name="distributedInServices"
-      />
-    </VCol>
-    <VCol
-      v-if="extSystem && assetType === DamAssetType.Audio && isFilterEnabled('podcastIds')"
-      v-bind="colProps('podcastIds')"
-    >
-      <FilterPodcastRemoteAutocomplete
-        :key="licencesKey"
-        :ext-system="extSystem"
-        :licence-ids="selectedLicenceIds"
-        name="podcastIds"
-      />
-    </VCol>
-    <VCol
-      v-if="isFilterEnabled('createdAtFrom')"
-      v-bind="colProps('createdAtFrom')"
-    >
-      <AFilterTimeInterval
-        name-from="createdAtFrom"
-        name-until="createdAtUntil"
-      />
+      <AFilterString name="assetAndMainFileIds" />
     </VCol>
   </VRow>
+  <AFilterMore v-if="showMoreFilters">
+    <VRow>
+      <VCol
+        v-if="moreFiltersShown.createdByIds"
+        v-bind="colProps('createdByIds')"
+      >
+        <DamUserFilterRemoteAutocomplete name="createdByIds" />
+      </VCol>
+      <VCol
+        v-if="moreFiltersShown.described"
+        v-bind="colProps('described')"
+      >
+        <AFilterBooleanSelect name="described" />
+      </VCol>
+      <VCol
+        v-if="moreFiltersShown.visible"
+        v-bind="colProps('visible')"
+      >
+        <AFilterBooleanSelect name="visible" />
+      </VCol>
+      <VCol
+        v-if="moreFiltersShown.generatedBySystem"
+        v-bind="colProps('generatedBySystem')"
+      >
+        <AFilterBooleanSelect name="generatedBySystem" />
+      </VCol>
+      <VCol
+        v-if="moreFiltersShown.distributedInServices"
+        v-bind="colProps('distributedInServices')"
+      >
+        <AssetDistributionServiceNameFilter
+          :key="licencesKey"
+          name="distributedInServices"
+        />
+      </VCol>
+      <VCol
+        v-if="extSystem && moreFiltersShown.podcastIds"
+        v-bind="colProps('podcastIds')"
+      >
+        <FilterPodcastRemoteAutocomplete
+          :key="licencesKey"
+          :ext-system="extSystem"
+          :licence-ids="selectedLicenceIds"
+          name="podcastIds"
+        />
+      </VCol>
+    </VRow>
+  </AFilterMore>
 </template>

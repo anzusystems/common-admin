@@ -596,6 +596,7 @@ import {
   type RemoteSelectActions,
 } from '@/domains/remoteAutocomplete/composables/createRemoteAutocomplete'
 import AFormRemoteAutocompleteWithCached from '@/domains/remoteAutocomplete/components/AFormRemoteAutocompleteWithCached.vue'
+import AFilterMore from '@/domains/filters/components/AFilterMore.vue'
 import AFilterString from '@/domains/filters/components/AFilterString.vue'
 import AFilterTimeInterval from '@/domains/filters/components/AFilterTimeInterval.vue'
 import AFilterValueObjectOptionsSelect from '@/domains/filters/components/AFilterValueObjectOptionsSelect.vue'
@@ -698,6 +699,7 @@ import {
   type FilterVariant,
 } from '@/domains/filters/composables/filterFactory'
 import {
+  TimeIntervalQuickOptions,
   TimeIntervalSpecialOptions,
   type TimeIntervalSpecialOptionsType,
   type TimeIntervalToolsValue,
@@ -1404,6 +1406,7 @@ export {
   AFiltersSelected,
   AFilterBooleanSelect,
   AFilterInteger,
+  AFilterMore,
   AFilterRemoteAutocomplete,
   AFilterString,
   AFilterTimeInterval,
@@ -1444,6 +1447,7 @@ export {
   type FilterField,
   type FilterType,
   type FilterVariant,
+  TimeIntervalQuickOptions,
   TimeIntervalSpecialOptions,
   type TimeIntervalToolsValue,
   type TimeIntervalSpecialOptionsType,

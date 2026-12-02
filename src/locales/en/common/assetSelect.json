@@ -46,6 +46,7 @@
     "assetAndMainFileIds": "Id",
     "keywordIds": "Keywords",
     "authorIds": "Authors and sources",
+    "sourceIds": "Sources",
     "createdByIds": "Created by",
     "inPodcast": "Podcast",
     "podcastIds": "Podcasts",

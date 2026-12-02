@@ -55,6 +55,17 @@
     }
   }
 
+  // Bleeds over the 8px padding of the filter sidebars, so the title and the fields line up with the fields above.
+  .v-expansion-panels.v-expansion-panels--filter-more {
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+
+    .v-expansion-panel-title,
+    .v-expansion-panel-text__wrapper {
+      padding-inline: 8px;
+    }
+  }
+
   .v-dialog--fullscreen.overlay--sidebar .v-overlay__content {
     overflow: hidden !important;
   }

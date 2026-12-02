@@ -46,8 +46,10 @@ const { t } = useI18n()
 // consider refactor later according how much different both versions will be
 
 $class-name-root: 'asset-list-tiles';
-$bg-color-light: #f9f9f9;
+$bg-color-light: #fff;
 $bg-color-dark: #1e1e1e;
+$bg-color-image-light: #eef0f2;
+$bg-color-image-dark: #2a2a2a;
 $border-color-light: #e8e9ea;
 $border-color-dark: #2c2c2c;
 $shadow-color-light: #959595;
@@ -128,11 +130,52 @@ $bg-color-actions-dark: #1a1a1a;
 
       img:not(.img-svg) {
         object-fit: contain;
-        padding-left: 6px;
-        padding-right: 6px;
-        padding-top: 6px;
         background-color: transparent !important;
       }
+    }
+  }
+
+  // Each tile grows by its aspect ratio, so a row scales as one block and no photo is cropped.
+  &--masonry {
+    $native-ratio: var(--asset-ratio, 1.7778);
+
+    align-items: flex-start;
+
+    &::after {
+      content: '';
+      flex: 1000000 1 0;
+    }
+
+    .#{$class-name-root}__item {
+      flex: $native-ratio 1 calc(200px * #{$native-ratio} + 22px);
+      min-width: 0;
+      max-width: calc(300px * #{$native-ratio} + 22px);
+      min-height: 0;
+    }
+
+    .#{$class-name-root}__item-text {
+      width: 0;
+      min-width: 100%;
+
+      .line-clamp-1 {
+        min-width: 0;
+      }
+    }
+
+    img.anzu-common-asset-image__img {
+      height: auto;
+      aspect-ratio: auto $native-ratio;
+    }
+
+    .asset-image--placeholder {
+      position: relative;
+      height: auto !important;
+      aspect-ratio: $native-ratio;
+    }
+
+    .asset-image__meta-icons-absolute {
+      top: auto;
+      bottom: 7px;
     }
   }
 
@@ -172,6 +215,10 @@ $bg-color-actions-dark: #1a1a1a;
         background-color: $bg-color-light;
         border: 1px solid $border-color-light;
 
+        .anzu-common-asset-image {
+          background-color: $bg-color-image-light;
+        }
+
         &:hover {
           box-shadow: 0 0 3px 1px $shadow-color-light;
         }
@@ -202,6 +249,10 @@ $bg-color-actions-dark: #1a1a1a;
       &-card {
         background-color: $bg-color-dark;
         border: 1px solid $border-color-dark;
+
+        .anzu-common-asset-image {
+          background-color: $bg-color-image-dark;
+        }
 
         &:hover {
           box-shadow: 0 0 3px 1px $shadow-color-dark;

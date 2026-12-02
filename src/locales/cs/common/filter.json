@@ -1,6 +1,7 @@
 {
   "fulltext": "Hledat v textech",
   "filterMinChars": "Zadejte minimálně {min} znaky",
+  "more": "Další filtry",
   "bookmark": {
     "title": "Záložky",
     "name": "Název",

@@ -16,6 +16,8 @@ export const TimeIntervalSpecialOptions = {
   Custom: 'custom',
 } as const
 
+export const TimeIntervalQuickOptions: TimeIntervalToolsValue[] = [1_440, 10_080, 40_320]
+
 export type TimeIntervalSpecialOptionsType =
   (typeof TimeIntervalSpecialOptions)[keyof typeof TimeIntervalSpecialOptions]
 

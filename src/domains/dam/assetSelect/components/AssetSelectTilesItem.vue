@@ -4,7 +4,7 @@ import type { AssetSelectListItem } from '@/domains/dam/assetSelect/store/assetS
 import { useAssetItemActions } from '@/domains/dam/assetSelect/composables/assetSelectItemActions'
 import AssetImagePreview from '@/domains/dam/assetSelect/components/AssetImagePreview.vue'
 import type { DocId } from '@/shared/types/common'
-import { toRef } from 'vue'
+import { computed, toRef } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -42,6 +42,12 @@ const {
   singleUse,
   singleUseUsageCount,
 } = useAssetItemActions(item)
+
+const aspectRatioStyle = computed(() => {
+  const width = props.item.asset.assetFileProperties?.width ?? 0
+  const height = props.item.asset.assetFileProperties?.height ?? 0
+  return width > 0 && height > 0 ? { '--asset-ratio': width / height } : undefined
+})
 </script>
 
 <template>
@@ -53,6 +59,7 @@ const {
       'asset-list-tiles__item--disabled': disabledReason,
     }"
     :title="disabledReason ?? undefined"
+    :style="aspectRatioStyle"
     @click.stop.exact="onItemClick"
   >
     <div class="asset-list-tiles__item-card">

@@ -20,6 +20,7 @@ export const filterFieldsList = [
     titleT: 'common.assetSelect.filter.assetAndMainFileIds',
   },
   { name: 'authorIds' as const, default: [], titleT: 'common.assetSelect.filter.authorIds' },
+  { name: 'sourceIds' as const, default: [], titleT: 'common.assetSelect.filter.sourceIds' },
   { name: 'createdByIds' as const, default: [], titleT: 'common.assetSelect.filter.createdByIds' },
   { name: 'mostDominantColor' as const, default: [] },
   { name: 'closestMostDominantColor' as const, default: [] },
