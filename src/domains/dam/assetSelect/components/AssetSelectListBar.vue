@@ -142,7 +142,7 @@ onMounted(() => {
   >
     <slot name="second-bar">
       <div class="d-flex flex-column w-100 px-1 align-center">
-        <div class="d-flex justify-space-between w-100 align-center">
+        <div class="d-flex justify-space-between w-100 align-center overflow-x-auto">
           <div class="d-flex align-center">
             <VBtn
               v-if="!hideFilterToggle"
