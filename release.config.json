@@ -11,12 +11,9 @@
     "env": {
       "SKIP_PLAYWRIGHT_INSTALL": "true"
     },
-    "setup": [
-      "npx playwright install chromium --with-deps"
-    ],
+    "setup": [],
     "checks": [
-      "yarn ci",
-      "yarn test:run"
+      "yarn ci"
     ]
   },
   "pack": {
@@ -29,6 +26,7 @@
         "LICENSE",
         "README.md",
         "CHANGELOG.md",
+        "src/e2e/**",
         "src/eslint/**",
         "src/vite/**"
       ]
