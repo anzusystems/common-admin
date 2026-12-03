@@ -81,16 +81,26 @@ const setFilterImage = () => {
   emit('typeChange', { type: DamAssetType.Image, inPodcast: null })
 }
 
+// Only an image has dimensions: hidden filters must not keep filtering video or audio. They stay mounted (v-show),
+// so their chips follow the cleared value.
+const clearImageFilters = () => {
+  filterData.widthFrom = null
+  filterData.heightFrom = null
+  filterData.orientation = []
+}
+
 const setFilterVideo = () => {
   assetType.value = DamAssetType.Video
   inPodcast.value = null
   filterData.podcastIds = []
+  clearImageFilters()
   emit('typeChange', { type: DamAssetType.Video, inPodcast: null })
 }
 
 const setFilterPodcast = () => {
   assetType.value = DamAssetType.Audio
   inPodcast.value = true
+  clearImageFilters()
   emit('typeChange', { type: DamAssetType.Audio, inPodcast: true })
 }
 

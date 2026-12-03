@@ -4,7 +4,8 @@ import { SYSTEM_CORE_DAM } from '@/domains/dam/api/damConstants'
 import type { ValueObjectOption } from '@/shared/types/ValueObject'
 
 // The web asks DAM for 1200×800 (wide article, social share) and 1920×1080 (hero), and DAM enlarges a smaller
-// original. 2400 is where the camera originals start, big enough to crop a part at 1920 (#87835).
+// original. 2400 sits in the sparse band between the exports (1920–2048) and the camera originals (3000 and more), so
+// it picks the originals that still allow a crop at 1920 (#87835).
 const minDimensionOptions = (steps: number[]): ValueObjectOption<number>[] =>
   steps.map((px) => ({ value: px, title: `${px} px` }))
 export const ImageMinWidthOptions = minDimensionOptions([1_200, 1_920, 2_400])

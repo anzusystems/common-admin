@@ -109,6 +109,7 @@ const { showValidationError } = useAlerts()
 
 const onClear = () => {
   clearField()
+  filterConfig.touched = true
   // Clearing restores the default, and an absolute default keeps
   // its window. The value does not change, so no watcher runs.
   // Re-derive the display and the chip here, or the control shows "everything" while the query still has the window.

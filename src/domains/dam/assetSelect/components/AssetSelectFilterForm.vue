@@ -83,15 +83,6 @@ const { t } = useI18n()
 const { imageOrientationOptions } = useImageOrientation()
 const isImage = computed(() => assetType.value === DamAssetType.Image)
 
-// Only an image has dimensions: hidden filters must not keep filtering video or audio. They stay mounted (v-show),
-// so their chips follow the cleared value.
-watch(isImage, (newValue) => {
-  if (newValue) return
-  filterData.widthFrom = null
-  filterData.heightFrom = null
-  filterData.orientation = []
-})
-
 const idHint = computed(() =>
   filterData.assetAndMainFileIds ? t('common.assetSelect.filter.idIgnoresOthers') : undefined
 )

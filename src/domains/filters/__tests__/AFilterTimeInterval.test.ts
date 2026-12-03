@@ -75,7 +75,7 @@ function mountFilter(
       },
     },
   })
-  return { filterData, filterSelected, submitResetCounter }
+  return { filterData, filterConfig, filterSelected, submitResetCounter }
 }
 
 describe('AFilterTimeInterval', () => {
@@ -141,7 +141,7 @@ describe('AFilterTimeInterval buttons', () => {
   })
 
   it('sets the window on a click and clears it on a second click', async () => {
-    const { filterData, filterSelected } = mountButtons()
+    const { filterData, filterConfig, filterSelected } = mountButtons()
     await flushPromises()
 
     await buttons()[1]!.trigger('click')
@@ -149,9 +149,12 @@ describe('AFilterTimeInterval buttons', () => {
     expect(filterData.from).toBe(10_080)
     expect(pressed()).toEqual(['false', 'true', 'false', 'false'])
 
+    // A submit resets `touched`; the clear must light the submit button again.
+    filterConfig.touched = false
     await buttons()[1]!.trigger('click')
     await flushPromises()
     expect(filterData.from).toBeNull()
+    expect(filterConfig.touched).toBe(true)
     expect(filterSelected.value.has('from')).toBe(false)
     expect(pressed()).toEqual(['false', 'false', 'false', 'false'])
   })

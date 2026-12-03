@@ -66,6 +66,13 @@
     }
   }
 
+  // A classic scrollbar (Windows) appears once "Viac filtrov" opens and would narrow every field, so the sidebar that
+  // scrolls keeps its space. The picker's outer filter wrapper does not scroll and would reserve a second one.
+  .v-navigation-drawer__content:has(.v-expansion-panels--filter-more),
+  .v-form > .subject-select-filter__content:has(.v-expansion-panels--filter-more) {
+    scrollbar-gutter: stable;
+  }
+
   .v-dialog--fullscreen.overlay--sidebar .v-overlay__content {
     overflow: hidden !important;
   }
