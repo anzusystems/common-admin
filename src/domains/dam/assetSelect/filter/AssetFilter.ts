@@ -20,7 +20,7 @@ export const filterFieldsList = [
     titleT: 'common.assetSelect.filter.text',
   },
   { name: 'type' as const, default: [] },
-  { name: 'status' as const, default: ['with_file'], render: { selectedAtDefault: false } },
+  { name: 'status' as const, default: ['with_file'] },
   { name: 'keywordIds' as const, default: [], titleT: 'common.assetSelect.filter.keywordIds' },
   {
     name: 'assetAndMainFileIds' as const,
