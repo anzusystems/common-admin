@@ -162,9 +162,13 @@ $bg-color-actions-dark: #1a1a1a;
       }
     }
 
+    // The box keeps the ratio the row was laid out by. An asset without dimensions (audio) is laid out
+    // as 16:9, so its cover sits inside that box instead of growing the tile taller than the row.
     img.anzu-common-asset-image__img {
       height: auto;
-      aspect-ratio: auto $native-ratio;
+      aspect-ratio: $native-ratio;
+      object-fit: contain;
+      background-color: transparent !important;
     }
 
     .asset-image--placeholder {
