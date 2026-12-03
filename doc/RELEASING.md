@@ -35,6 +35,14 @@ Questions in the middle of a command take `--x` (yes), `--no-x` (no) or `--x <va
 - `--open-prs close`: closes open pull requests into the branch that is finished or cancelled (`stop` stops, `release/X.Y.Z` retargets them).
 - `--confirm-delete`: `release:cleanup` and `release:start delete` delete what they listed.
 
+### For an agent
+
+- Run every command with its arguments. When it stops on a question, add the argument it names and run the same command again; it continues where it stopped.
+- `yarn release:publish final` waits for the approval of the release pull request (it prints the link) and then for GitHub Actions: minutes, or hours until someone approves. Run it in the background and wait until it ends.
+- When a command stops, its last lines say what to do, with the exact command (for example `yarn release:publish finish 3.1.0`). Run that command; anything else they ask for (a fix, a comparison, a decision) is for the person. Never create tags, branches or GitHub Releases yourself.
+- `--bypass`, `--tag-main`, `--discard`, `--delete-folder` and `--confirm-delete` skip an approval or throw work away: pass them only when the person asked for it.
+- Merges and the changelog of a release go into the folder `release:start` prints (`../common-admin-release-3.1.0`). `release:publish` with `--release 3.1.0` also runs from the main checkout.
+
 ## Rules
 
 - `main` holds the latest released version. **Don't merge into `main`**, and don't merge a release pull request yourself: `release:publish` merges it after the version is published (the tool never pushes to `main`). Changes outside the package (`.github/`, `doc/`) are the only exception.
