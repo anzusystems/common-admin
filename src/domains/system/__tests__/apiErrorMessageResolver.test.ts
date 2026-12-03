@@ -12,8 +12,7 @@ import { AnzuFatalError } from '@/shared/error/AnzuFatalError'
 import { AuthUnavailableError } from '@/shared/error/AuthUnavailableError'
 import { SessionExpiredError } from '@/shared/error/SessionExpiredError'
 
-// An admin's backend refuses some writes with a body of its own (core-blog's publish limit, common-bundle's read-only
-// mode). `showErrorsDefault` showed them as the system error, in the admin's own screens and in the library's alike.
+// A refusal the admin's backend names in a body of its own was shown as the system error, also on the library's screens.
 
 vi.mock('@/domains/system/composables/alertsQueue', () => ({ pushAlert: vi.fn() }))
 
@@ -151,8 +150,6 @@ describe('showErrorsDefault with an api error message resolver', () => {
     expect(consoleError).toHaveBeenCalledWith(expect.any(String), failure)
   })
 
-  // The library's own callers take `showErrorsDefault` from `useAlerts()` when they are set up, often before the admin
-  // registers its resolver.
   it("serves the library's own callers too, also those set up before it was registered", async () => {
     const save = defineRecordSave(ref(false), ref({ $touch: () => {}, $invalid: false }), async () => {
       throw readOnlyRefusal()
