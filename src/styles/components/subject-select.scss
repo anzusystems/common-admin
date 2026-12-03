@@ -26,6 +26,7 @@ $sidebar-right-width: 300px;
   // `AFiltersSelected` of the filter sidebar is teleported here, so a filter in the collapsed panel stays visible.
   &__active-filters {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     flex-wrap: nowrap;
     gap: 4px;
