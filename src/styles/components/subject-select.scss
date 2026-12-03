@@ -23,20 +23,25 @@ $sidebar-right-width: 300px;
     min-height: 23px;
   }
 
-  // `AFiltersSelected` of the filter sidebar is teleported here, so a filter in the collapsed panel stays visible.
+  // The licences and `AFiltersSelected` of the filter sidebar, teleported into the target, share one row,
+  // so a filter in the collapsed panel stays visible.
   &__active-filters {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     flex-wrap: nowrap;
     gap: 4px;
-    overflow-x: auto;
+    overflow: auto hidden;
     padding: 6px 8px;
     border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 
-    &:empty {
+    &:not(:has(.a-selected-filters)) {
       display: none;
     }
+  }
+
+  &__active-filters-target {
+    display: contents;
   }
 
   &__main {

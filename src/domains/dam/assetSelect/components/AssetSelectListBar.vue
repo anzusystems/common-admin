@@ -133,9 +133,8 @@ onMounted(() => {
 
 <template>
   <VToolbar
-    density="compact"
     color="transparent"
-    :height="46"
+    :height="38"
     elevation="0"
     :class="hideFilterToggle ? '' : 'border-b'"
     class="subject-select__second-bar"
