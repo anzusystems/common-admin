@@ -244,6 +244,22 @@ export const blogClient = defineApiClient(() => ({
 
 The setup runs on the first `blogClient()`, not when the module loads: the env config is empty until it has loaded, and the refresh interceptor, which calls the auth api through this client, is in an import cycle with it. That call creates the instance and registers each interceptor once; later calls return the same instance. The refresh interceptor ends a session through `endSession` and watches for a sign-out in another tab (`watchSessionEnd`), so every tab of the admin goes to the sign-out once; a response interceptor that signs out on a 401 calls `endSession(logoutUser)`, not `logoutUser()`, or a refused refresh on a page the user kept for its unsaved changes asks again whether to leave it. `config` goes to `axios.create` as it is, with no defaults added. `skipUrlPrefixes(...prefixes)` builds a `runWhen` for another interceptor, or for more prefixes than the refresh interceptor's one.
 
+### Error messages of the admin's backend
+
+`showErrorsDefault` knows the library's error classes; a refusal the admin's backend names in a body of its own (a limit, a read-only mode) it shows as the system error (`common.alert.unknownError`). Register a resolver once at start-up, and every `showErrorsDefault` asks it first, the library's own included (`defineRecordSave`, the user and permission group screens, autocompletes):
+
+```ts
+// src/main.ts
+import { isAnzuApiAxiosError, setApiErrorMessageResolver } from '@anzusystems/common-admin'
+
+setApiErrorMessageResolver((error) => {
+  const body = isAnzuApiAxiosError(error) ? error.cause.response?.data : undefined
+  return body?.error === 'app_read_only_mode' ? i18n.global.t('error.appReadOnlyMode') : undefined
+})
+```
+
+A text is shown as the error, until closed by default; `undefined` or an empty text leaves the error to the default handling, which then shows what it would without a resolver. The resolver is not asked for a cancelled request or one stopped by the end of the session or an unavailable sign-in server. One that throws is logged to the console and skipped. `setApiErrorMessageResolver(null)` removes it; tests that register one remove it afterwards.
+
 ### Guard tests
 
 ```ts

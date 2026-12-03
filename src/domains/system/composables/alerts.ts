@@ -29,6 +29,41 @@ export const NEW_LINE_MARK = '\n'
 
 export type RecordWasType = 'created' | 'deleted' | 'updated' | 'published' | 'unpublished' | 'enabled' | 'disabled'
 
+/**
+ * The application's own text for an error, typically a refusal its backend names in the response body.
+ * `undefined` (or an empty text) leaves the error to the library's default handling.
+ */
+export type ApiErrorMessageResolver = (error: unknown) => string | undefined
+
+let apiErrorMessageResolver: ApiErrorMessageResolver | null = null
+
+/**
+ * Sets the resolver `showErrorsDefault` asks for the application's text first, for every caller in the library and
+ * the application. `null` removes it. One global resolver, like `setApiErrorLogger`.
+ * Not asked for a cancelled request or a request stopped by the session's end or an unavailable sign-in.
+ * A resolver that throws is logged and skipped.
+ * @example
+ * setApiErrorMessageResolver((error) => {
+ *   const body = isAnzuApiAxiosError(error) ? error.cause.response?.data : undefined
+ *   return body?.error === 'app_read_only_mode' ? readOnlyModeMessage() : undefined
+ * })
+ */
+export const setApiErrorMessageResolver = (fn: ApiErrorMessageResolver | null): void => {
+  apiErrorMessageResolver = fn
+}
+
+const resolveApiErrorMessage = (error: unknown): string | undefined => {
+  if (apiErrorMessageResolver === null) return undefined
+  try {
+    const message = apiErrorMessageResolver(error)
+    return typeof message === 'string' && message.length > 0 ? message : undefined
+  } catch (resolverError) {
+    // A broken resolver must not cost the user the message about the failure itself.
+    console.error('[showErrorsDefault] The api error message resolver failed:', resolverError)
+    return undefined
+  }
+}
+
 export function useAlerts() {
   const showSuccess = (message: string, duration = DEFAULT_DURATION_SECONDS) => {
     pushAlert('success', message, duration * 1000)
@@ -157,6 +192,11 @@ export function useAlerts() {
     }
     if (isInCauseChain(error, (cause) => cause instanceof AuthUnavailableError)) {
       showAuthUnavailable(duration)
+      return true
+    }
+    const resolvedMessage = resolveApiErrorMessage(error)
+    if (resolvedMessage !== undefined) {
+      showError(resolvedMessage, duration)
       return true
     }
     if (isAnzuApiForbiddenError(error)) {
