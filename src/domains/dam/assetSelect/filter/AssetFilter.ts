@@ -20,7 +20,7 @@ export const filterFieldsList = [
     titleT: 'common.assetSelect.filter.text',
   },
   { name: 'type' as const, default: [] },
-  { name: 'status' as const, default: ['with_file'] },
+  { name: 'status' as const, default: ['with_file'], render: { selectedAtDefault: false } },
   { name: 'keywordIds' as const, default: [], titleT: 'common.assetSelect.filter.keywordIds' },
   {
     name: 'assetAndMainFileIds' as const,
@@ -36,11 +36,17 @@ export const filterFieldsList = [
   { name: 'codecName' as const, default: [] },
   { name: 'orientation' as const, default: [], titleT: 'common.assetSelect.filter.orientation' },
   { name: 'described' as const, default: null, titleT: 'common.assetSelect.filter.described' },
-  { name: 'visible' as const, default: true, titleT: 'common.assetSelect.filter.visible' },
+  {
+    name: 'visible' as const,
+    default: true,
+    titleT: 'common.assetSelect.filter.visible',
+    render: { selectedAtDefault: false },
+  },
   {
     name: 'generatedBySystem' as const,
     default: false,
     titleT: 'common.assetSelect.filter.generatedBySystem',
+    render: { selectedAtDefault: false },
   },
   { name: 'inPodcast' as const, default: null },
   { name: 'podcastIds' as const, default: [], titleT: 'common.assetSelect.filter.podcastIds' },

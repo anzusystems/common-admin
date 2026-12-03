@@ -25,6 +25,7 @@ const selectedArray = computed(() => {
   const fieldOrder = Object.keys(filterConfig.fields)
   return Array.from(filterSelected.value)
     .filter(([key]) => filterConfig.fields?.[key]?.render?.selected !== false)
+    .filter(([key]) => filterConfig.fields?.[key]?.render?.selectedAtDefault !== false || differsFromDefault(key))
     .map(([key, valueArray]) => ({
       name: key,
       title: getTitleFromConfig(key),
@@ -49,9 +50,10 @@ const isArrayDefault = (value: unknown[], defaultValue: unknown) =>
  * has no close button either: closing removed a default option, as `status: [with_file]` of admin-dam's asset list
  * (#87746). Once it holds another option, every chip can be closed again.
  */
-const canClear = (name: string) => {
-  if (!isClearable(name, filterConfig)) return false
-  // `isClearable` has just read this same config, so it is there.
+const canClear = (name: string) => isClearable(name, filterConfig) && differsFromDefault(name)
+
+// Called only for a field that has a chip, so its config is there.
+const differsFromDefault = (name: string) => {
   const config = filterConfig.fields[name]!
   // A time interval is a pair sharing one chip, and clearing writes the default into both.
   // Only `until` may differ, because the custom dialog opens prefilled. The button still has work then.

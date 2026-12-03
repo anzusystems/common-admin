@@ -131,6 +131,7 @@ export const isRouterSafeHash = (hash: string): boolean => !hash.includes('%')
 const defaultRenderOptions: FilerRenderOptions = {
   skip: false,
   selected: true,
+  selectedAtDefault: true,
   xs: undefined,
   sm: undefined,
   md: undefined,
@@ -799,6 +800,9 @@ export interface FilerRenderOptions {
   // Whether the field shows as a chip in `FiltersSelected`. Default true.
   // Optional because other admins may construct `FilerRenderOptions`.
   selected?: boolean
+  // Whether the chip shows while the field holds its default. Default true. `false` suits a default every search
+  // applies (DAM's `visible: true`), so the chips show only what the user changed.
+  selectedAtDefault?: boolean
   xs: number | undefined
   sm: number | undefined
   md: number | undefined
