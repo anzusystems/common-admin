@@ -8,7 +8,7 @@ const { t } = useI18n()
   <VExpansionPanels class="v-expansion-panels--compact v-expansion-panels--filter-more mt-3">
     <VExpansionPanel
       elevation="0"
-      :title="t('common.filter.more')"
+      :title="t('common.button.advancedFilters')"
     >
       <VExpansionPanelText eager>
         <slot />

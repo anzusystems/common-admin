@@ -23,6 +23,21 @@ $sidebar-right-width: 300px;
     min-height: 23px;
   }
 
+  // `AFiltersSelected` of the filter sidebar is teleported here, so a filter in the collapsed panel stays visible.
+  &__active-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+
+    &:empty {
+      display: none;
+    }
+  }
+
   &__main {
     flex: 1 1 auto;
     overflow: hidden;

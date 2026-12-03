@@ -315,6 +315,10 @@ defineExpose({
         />
         <AssetSelectLicencePresetBar />
         <div
+          id="asset-select-active-filters"
+          class="subject-select__active-filters"
+        />
+        <div
           class="subject-select__main"
           :class="{
             'subject-select__main--sidebar-active': sidebarLeft,

@@ -104,7 +104,8 @@ const showMoreFilters = computed(() => Object.values(moreFiltersShown.value).som
       <AFilterTimeInterval
         name-from="createdAtFrom"
         name-until="createdAtUntil"
-        :quick-options="TimeIntervalQuickOptions"
+        :allowed="TimeIntervalQuickOptions"
+        variant="buttons"
       />
     </VCol>
     <template v-if="extSystem">

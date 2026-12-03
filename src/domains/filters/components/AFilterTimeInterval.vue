@@ -28,13 +28,13 @@ const props = withDefaults(
     nameFrom: string
     nameUntil: string
     allowed?: TimeIntervalToolsValue[]
-    quickOptions?: TimeIntervalToolsValue[] | undefined
+    variant?: 'select' | 'buttons'
     placeholder?: string | undefined
     dataCy?: string
   }>(),
   {
     allowed: undefined,
-    quickOptions: undefined,
+    variant: 'select',
     placeholder: undefined,
     dataCy: 'filter-time-interval',
   }
@@ -91,6 +91,7 @@ const dialogData = ref<{ from: DatetimeUTCNullable; until: DatetimeUTCNullable }
   until: untilNow(),
 })
 const displayFromTo = ref(false)
+const rangeText = computed(() => dateTimePretty(dialogData.value.from) + ' - ' + dateTimePretty(dialogData.value.until))
 
 const { v$ } = useFilterTimeIntervalValidators(dialogData)
 
@@ -131,7 +132,7 @@ defineExpose({ onClear })
 
 const onDialogClose = () => {
   dialogCustom.value = false
-  modelInternal.value = null
+  syncDisplayToValue(filterData[props.nameFrom])
 }
 
 const clearField = () => {
@@ -151,12 +152,7 @@ const updateSelected = (fromValue: AllowedFilterValues) => {
     const customOption = getTimeIntervalOption(TimeIntervalSpecialOptions.Custom)!
     filterSelected.value.set(props.nameFrom, [
       {
-        title:
-          customOption.title +
-          ': ' +
-          dateTimePretty(dialogData.value.from) +
-          ' - ' +
-          dateTimePretty(dialogData.value.until),
+        title: customOption.title + ': ' + rangeText.value,
         value: fromValue,
       },
     ])
@@ -224,7 +220,9 @@ const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) =
   modelValue.value = item.value
 }
 
-const quickItems = computed(() => timeIntervalOptions.value.filter((item) => props.quickOptions?.includes(item.value)))
+const buttonItems = computed(() =>
+  timeIntervalOptions.value.filter((item) => !isNull(item.value) && item.value !== TimeIntervalSpecialOptions.Custom)
+)
 const customTitle = computed(() => getTimeIntervalOption(TimeIntervalSpecialOptions.Custom)?.title)
 
 const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
@@ -238,7 +236,7 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
 
 <template>
   <div
-    v-if="quickOptions"
+    v-if="variant === 'buttons'"
     :data-cy="dataCy"
   >
     <div
@@ -254,11 +252,12 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
       divided
     >
       <VBtn
-        v-for="item in quickItems"
+        v-for="item in buttonItems"
         :key="String(item.value)"
         class="flex-1-1-0"
         size="small"
         :active="modelInternal === item.value"
+        :aria-pressed="modelInternal === item.value"
         :color="modelInternal === item.value ? 'secondary' : ''"
         :variant="modelInternal === item.value ? 'flat' : 'text'"
         @click.stop="onQuickClick(item)"
@@ -266,9 +265,11 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
         {{ item.title }}
       </VBtn>
       <VBtn
+        v-if="customTitle"
         size="small"
         :aria-label="customTitle"
         :active="displayFromTo"
+        :aria-pressed="displayFromTo"
         :color="displayFromTo ? 'secondary' : ''"
         :variant="displayFromTo ? 'flat' : 'text'"
         @click.stop="onEditInterval(!displayFromTo)"
@@ -291,13 +292,13 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
       @click="onEditInterval()"
       @click:close="onClear"
     >
-      {{ dateTimePretty(dialogData.from) + ' - ' + dateTimePretty(dialogData.until) }}
+      {{ rangeText }}
     </VChip>
   </div>
   <VTextarea
     v-else-if="displayFromTo"
     :label="label"
-    :model-value="dateTimePretty(dialogData.from) + ' - ' + dateTimePretty(dialogData.until)"
+    :model-value="rangeText"
     readonly
     rows="1"
     auto-grow

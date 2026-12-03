@@ -157,7 +157,7 @@ $bg-color-actions-dark: #1a1a1a;
       width: 0;
       min-width: 100%;
 
-      .line-clamp-1 {
+      .text-truncate {
         min-width: 0;
       }
     }
