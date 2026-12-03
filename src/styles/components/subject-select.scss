@@ -120,6 +120,8 @@ $sidebar-right-width: 300px;
       .#{$class-name-filter}__content {
         flex: 1 1 auto;
         overflow: hidden auto;
+        // A classic scrollbar (Windows) appears once "Viac filtrov" opens and would narrow every field; its space is kept.
+        scrollbar-gutter: stable;
       }
 
       .#{$class-name-filter}__actions {
