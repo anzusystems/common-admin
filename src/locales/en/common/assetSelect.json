@@ -51,7 +51,11 @@
     "inPodcast": "Podcast",
     "podcastIds": "Podcasts",
     "distributedInServices": "Distributed in services",
-    "createdAtFrom": "Created from - to"
+    "createdAtFrom": "Created from - to",
+    "orientation": "Orientation",
+    "widthFrom": "Min. width",
+    "heightFrom": "Min. height",
+    "idIgnoresOthers": "With an Id filled in, the other filters are not applied."
   },
   "assetType": {
     "image": "Image",

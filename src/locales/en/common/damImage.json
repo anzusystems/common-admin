@@ -172,6 +172,11 @@
       "invalidMimeType": "Invalid file type",
       "downloadFailed": "Download failed",
       "invalidSize": "Invalid size"
+    },
+    "imageOrientation": {
+      "landscape": "Landscape",
+      "portrait": "Portrait",
+      "square": "Square"
     }
   },
   "upload": {

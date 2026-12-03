@@ -172,6 +172,11 @@
       "invalidMimeType": "Neplatný typ súboru",
       "downloadFailed": "Sťahovanie zlyhalo",
       "invalidSize": "Neplatná veľkosť"
+    },
+    "imageOrientation": {
+      "landscape": "Na šírku",
+      "portrait": "Na výšku",
+      "square": "Štvorec"
     }
   },
   "upload": {

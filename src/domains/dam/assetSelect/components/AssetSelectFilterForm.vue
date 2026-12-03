@@ -16,6 +16,10 @@ import AFilterMore from '@/domains/filters/components/AFilterMore.vue'
 import { TimeIntervalQuickOptions } from '@/domains/filters/composables/filterTimeIntervalTools'
 import { useCommonAdminCoreDamOptions } from '@/domains/dam/composables/commonAdminCoreDamOptions'
 import { useDamConfigName } from '@/domains/dam/composables/damConfigName'
+import AFilterValueObjectOptionsSelect from '@/domains/filters/components/AFilterValueObjectOptionsSelect.vue'
+import { useImageOrientation } from '@/domains/dam/asset/valueObject/ImageOrientation'
+import { ImageMinHeightOptions, ImageMinWidthOptions } from '@/domains/dam/assetSelect/filter/AssetFilter'
+import { useI18n } from 'vue-i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -75,7 +79,25 @@ watch(extSystem, (newValue, oldValue) => {
   }
 })
 
+const { t } = useI18n()
+const { imageOrientationOptions } = useImageOrientation()
+const isImage = computed(() => assetType.value === DamAssetType.Image)
+
+// Only an image has dimensions: hidden filters must not keep filtering video or audio. They stay mounted (v-show),
+// so their chips follow the cleared value.
+watch(isImage, (newValue) => {
+  if (newValue) return
+  filterData.widthFrom = null
+  filterData.heightFrom = null
+  filterData.orientation = []
+})
+
+const idHint = computed(() =>
+  filterData.assetAndMainFileIds ? t('common.assetSelect.filter.idIgnoresOthers') : undefined
+)
+
 const moreFiltersShown = computed(() => ({
+  orientation: isFilterEnabled('orientation'),
   createdByIds: isFilterEnabled('createdByIds'),
   described: isFilterEnabled('described'),
   visible: isFilterEnabled('visible'),
@@ -145,11 +167,47 @@ const showMoreFilters = computed(() => Object.values(moreFiltersShown.value).som
       v-if="isFilterEnabled('assetAndMainFileIds')"
       v-bind="colProps('assetAndMainFileIds')"
     >
-      <AFilterString name="assetAndMainFileIds" />
+      <AFilterString
+        name="assetAndMainFileIds"
+        :hint="idHint"
+      />
+    </VCol>
+    <VCol
+      v-if="isFilterEnabled('widthFrom')"
+      v-show="isImage"
+      v-bind="colProps('widthFrom')"
+    >
+      <AFilterValueObjectOptionsSelect
+        name="widthFrom"
+        :items="ImageMinWidthOptions"
+        variant="buttons"
+      />
+    </VCol>
+    <VCol
+      v-if="isFilterEnabled('heightFrom')"
+      v-show="isImage"
+      v-bind="colProps('heightFrom')"
+    >
+      <AFilterValueObjectOptionsSelect
+        name="heightFrom"
+        :items="ImageMinHeightOptions"
+        variant="buttons"
+      />
     </VCol>
   </VRow>
   <AFilterMore v-if="showMoreFilters">
     <VRow>
+      <VCol
+        v-if="moreFiltersShown.orientation"
+        v-show="isImage"
+        v-bind="colProps('orientation')"
+      >
+        <AFilterValueObjectOptionsSelect
+          name="orientation"
+          :items="imageOrientationOptions"
+          variant="buttons"
+        />
+      </VCol>
       <VCol
         v-if="moreFiltersShown.createdByIds"
         v-bind="colProps('createdByIds')"

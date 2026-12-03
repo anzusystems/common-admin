@@ -699,6 +699,13 @@ import {
   type FilterVariant,
 } from '@/domains/filters/composables/filterFactory'
 import {
+  ImageOrientation,
+  ImageOrientationDefault,
+  type ImageOrientationType,
+  useImageOrientation,
+} from '@/domains/dam/asset/valueObject/ImageOrientation'
+import { ImageMinHeightOptions, ImageMinWidthOptions } from '@/domains/dam/assetSelect/filter/AssetFilter'
+import {
   TimeIntervalQuickOptions,
   TimeIntervalSpecialOptions,
   type TimeIntervalSpecialOptionsType,
@@ -1447,6 +1454,12 @@ export {
   type FilterField,
   type FilterType,
   type FilterVariant,
+  ImageOrientation,
+  ImageOrientationDefault,
+  type ImageOrientationType,
+  useImageOrientation,
+  ImageMinHeightOptions,
+  ImageMinWidthOptions,
   TimeIntervalQuickOptions,
   TimeIntervalSpecialOptions,
   type TimeIntervalToolsValue,

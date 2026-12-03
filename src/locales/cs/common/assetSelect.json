@@ -51,7 +51,11 @@
     "inPodcast": "Podcast",
     "podcastIds": "Podcasty",
     "distributedInServices": "Distribuováno ve službách",
-    "createdAtFrom": "Vytvořeno od - do"
+    "createdAtFrom": "Vytvořeno od - do",
+    "orientation": "Orientace",
+    "widthFrom": "Min. šířka",
+    "heightFrom": "Min. výška",
+    "idIgnoresOthers": "S vyplněným Id se ostatní filtry nepoužijí."
   },
   "assetType": {
     "image": "Obrázek",
