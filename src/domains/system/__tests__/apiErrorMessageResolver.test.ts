@@ -7,6 +7,7 @@ import { pushAlert } from '@/domains/system/composables/alertsQueue'
 import { commonT } from '@/plugins/i18n'
 import { AnzuApiAxiosError } from '@/shared/error/AnzuApiAxiosError'
 import { AnzuApiCancelledError } from '@/shared/error/AnzuApiCancelledError'
+import { AnzuApiForbiddenError } from '@/shared/error/AnzuApiForbiddenError'
 import { AnzuApiValidationError } from '@/shared/error/AnzuApiValidationError'
 import { AnzuFatalError } from '@/shared/error/AnzuFatalError'
 import { AuthUnavailableError } from '@/shared/error/AuthUnavailableError'
@@ -60,6 +61,15 @@ describe('showErrorsDefault with an api error message resolver', () => {
     expect(useAlerts().showErrorsDefault(error)).toBe(true)
     expect(resolver).toHaveBeenCalledWith(error)
     expect(vi.mocked(pushAlert).mock.calls).toEqual([['error', READ_ONLY_TEXT, -1000]])
+  })
+
+  it('is asked before the forbidden error, the first of the default ones', () => {
+    setApiErrorMessageResolver((error) => (error instanceof AnzuApiForbiddenError ? READ_ONLY_TEXT : undefined))
+
+    const forbidden = new AnzuApiForbiddenError(axiosError(403, { error: 'blog_locked' }))
+
+    expect(useAlerts().showErrorsDefault(forbidden)).toBe(true)
+    expect(alertTexts()).toEqual([READ_ONLY_TEXT])
   })
 
   it('keeps the duration the caller asked for', () => {
