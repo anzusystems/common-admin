@@ -46,7 +46,7 @@ $bg-sidebar-color-dark: #1a1a1a;
       overflow: hidden;
     }
 
-    @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+    @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
       transform: translateX(110%);
       position: absolute;
       top: 0;
@@ -66,7 +66,7 @@ $bg-sidebar-color-dark: #1a1a1a;
       flex: 0 0 auto;
     }
 
-    @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+    @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
       height: calc(100dvh - $toolbar-height);
       max-height: calc(100dvh - $toolbar-height);
     }
@@ -83,7 +83,7 @@ $bg-sidebar-color-dark: #1a1a1a;
         height: calc(100dvh - $toolbar-height-mobile - $image-height-mobile) !important;
       }
 
-      @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+      @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
         display: flex;
         transform: translateX(0%);
       }
@@ -95,7 +95,7 @@ $bg-sidebar-color-dark: #1a1a1a;
         max-height: $image-height-mobile;
       }
 
-      @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+      @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
         padding-right: $sidebar-width;
       }
     }
