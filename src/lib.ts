@@ -223,7 +223,13 @@ import { AnzuApiAxiosError, isAnzuApiAxiosError } from '@/shared/error/AnzuApiAx
 import { AnzuApiTimeoutError, isAnzuApiTimeoutError } from '@/shared/error/AnzuApiTimeoutError'
 import { AnzuApiCancelledError, isAnzuApiCancelledError } from '@/shared/error/AnzuApiCancelledError'
 import { AnzuError, isAnzuError } from '@/shared/error/AnzuError'
-import { NEW_LINE_MARK, type RecordWasType, useAlerts } from '@/domains/system/composables/alerts'
+import {
+  type ApiErrorMessageResolver,
+  NEW_LINE_MARK,
+  type RecordWasType,
+  setApiErrorMessageResolver,
+  useAlerts,
+} from '@/domains/system/composables/alerts'
 import { JobStatusDefault, type JobStatusType, useJobStatus } from '@/domains/job/valueObject/JobStatus'
 import { JobStatus } from '@/domains/job/valueObject/JobStatus'
 import type { JobBase, JobUserDataDelete } from '@/domains/job/types/Job'
@@ -932,6 +938,8 @@ export {
   type NavigationErrorHandlerOptions,
   useRemainingTime,
   useAlerts,
+  setApiErrorMessageResolver,
+  type ApiErrorMessageResolver,
   useTheme,
   defineCached,
   useCachedItem,

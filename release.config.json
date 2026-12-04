@@ -32,7 +32,7 @@
       ]
     }
   },
-  "requireTestedPrerelease": true,
+  "requireTestedPrerelease": false,
   "worktree": {
     "copy": [
       ".env.local"

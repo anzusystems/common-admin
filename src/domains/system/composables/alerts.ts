@@ -29,6 +29,30 @@ export const NEW_LINE_MARK = '\n'
 
 export type RecordWasType = 'created' | 'deleted' | 'updated' | 'published' | 'unpublished' | 'enabled' | 'disabled'
 
+/** The admin's own text for an error; `undefined` or an empty text leaves it to the default handling. */
+export type ApiErrorMessageResolver = (error: unknown) => string | undefined
+
+let apiErrorMessageResolver: ApiErrorMessageResolver | null = null
+
+/**
+ * Every `showErrorsDefault` asks this resolver first, except for a cancelled request, an ended session or an
+ * unavailable sign-in. `null` removes it; one that throws is logged and skipped.
+ */
+export const setApiErrorMessageResolver = (fn: ApiErrorMessageResolver | null): void => {
+  apiErrorMessageResolver = fn
+}
+
+const resolveApiErrorMessage = (error: unknown): string | undefined => {
+  if (apiErrorMessageResolver === null) return undefined
+  try {
+    const message = apiErrorMessageResolver(error)
+    return typeof message === 'string' && message.length > 0 ? message : undefined
+  } catch (resolverError) {
+    console.error('[showErrorsDefault] The api error message resolver failed:', resolverError)
+    return undefined
+  }
+}
+
 export function useAlerts() {
   const showSuccess = (message: string, duration = DEFAULT_DURATION_SECONDS) => {
     pushAlert('success', message, duration * 1000)
@@ -157,6 +181,11 @@ export function useAlerts() {
     }
     if (isInCauseChain(error, (cause) => cause instanceof AuthUnavailableError)) {
       showAuthUnavailable(duration)
+      return true
+    }
+    const resolvedMessage = resolveApiErrorMessage(error)
+    if (resolvedMessage !== undefined) {
+      showError(resolvedMessage, duration)
       return true
     }
     if (isAnzuApiForbiddenError(error)) {
