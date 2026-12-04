@@ -22,6 +22,11 @@ import AAssetListInner from '@/domains/dam/assetSelect/components/AAssetListInne
 import AAssetSelect from '@/domains/dam/assetSelect/components/AAssetSelect.vue'
 import AAssetSelectMedia from '@/domains/dam/assetSelect/components/AAssetSelectMedia.vue'
 import { useSidebar } from '@/domains/dam/assetSelect/composables/assetSelectFilterSidebar'
+import {
+  AssetSelectGridView,
+  AssetSelectGridViewDefault,
+  useGridView,
+} from '@/domains/dam/assetSelect/composables/assetSelectGridView'
 import { useAssetSelectActions } from '@/domains/dam/assetSelect/composables/assetSelectListActions'
 import { useAssetSelectStore } from '@/domains/dam/assetSelect/store/assetSelectStore'
 import { useDamNotificationsEventBus } from '@/domains/dam/composables/damNotificationsEventBus'
@@ -124,6 +129,8 @@ describe.each(lists)('"load more" under %s', (_name, profile, component, props) 
     forgetAlerts()
     if (component !== 'list') signInToDam(extSystem)
     pagingAsNew()
+    // A few tiles must leave the button in view. In "Náhľad" a further tile can start a row that pushes it below.
+    useGridView().setGridView(AssetSelectGridView.Masonry)
     style = document.createElement('style')
     style.textContent = libraryStyle
     document.head.append(style)
@@ -133,6 +140,7 @@ describe.each(lists)('"load more" under %s', (_name, profile, component, props) 
     wrapper = undefined
     style.remove()
     useSidebar().closeSidebarRight()
+    useGridView().setGridView(AssetSelectGridViewDefault)
     await damNamesAsked()
     waits.restore()
     socket.restore()

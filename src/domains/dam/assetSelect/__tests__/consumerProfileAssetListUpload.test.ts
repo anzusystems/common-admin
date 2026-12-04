@@ -1138,6 +1138,7 @@ describe.each(consumerProfiles)('the asset list with an upload under the $name',
               'described',
               'generatedBySystem',
               'keywordIds',
+              'sourceIds',
               'text',
               'visible',
             ]

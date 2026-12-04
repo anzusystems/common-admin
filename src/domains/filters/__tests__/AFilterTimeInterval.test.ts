@@ -5,7 +5,11 @@ import { createI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import sk from '@/locales/sk'
 import AFilterTimeInterval from '@/domains/filters/components/AFilterTimeInterval.vue'
-import { useFilterTimeIntervalValidators } from '@/domains/filters/composables/filterTimeIntervalTools'
+import {
+  TimeIntervalQuickOptions,
+  type TimeIntervalToolsValue,
+  useFilterTimeIntervalValidators,
+} from '@/domains/filters/composables/filterTimeIntervalTools'
 import {
   FilterConfigKey,
   FilterDataKey,
@@ -46,7 +50,11 @@ const field = (name: string, defaultValue: string | null, related?: string) => (
   render: { skip: true, selected: true },
 })
 
-function mountFilter(defaultFrom: string | null, defaultUntil: string | null) {
+function mountFilter(
+  defaultFrom: string | null,
+  defaultUntil: string | null,
+  props: { allowed?: TimeIntervalToolsValue[]; variant?: 'select' | 'buttons' } = {}
+) {
   const filterData = reactive({ from: defaultFrom, until: defaultUntil }) as FilterData
   const filterConfig = reactive({
     general: { system: 'test', subject: 'test', elastic: false },
@@ -56,7 +64,7 @@ function mountFilter(defaultFrom: string | null, defaultUntil: string | null) {
   const filterSelected = ref(new Map<string, ValueObjectOption<string | number>[]>())
   const submitResetCounter = ref(0)
   mounted = mount(AFilterTimeInterval, {
-    props: { nameFrom: 'from', nameUntil: 'until' },
+    props: { nameFrom: 'from', nameUntil: 'until', ...props },
     attachTo: document.body,
     global: {
       provide: {
@@ -67,7 +75,7 @@ function mountFilter(defaultFrom: string | null, defaultUntil: string | null) {
       },
     },
   })
-  return { filterData, filterSelected, submitResetCounter }
+  return { filterData, filterConfig, filterSelected, submitResetCounter }
 }
 
 describe('AFilterTimeInterval', () => {
@@ -113,6 +121,74 @@ describe('AFilterTimeInterval', () => {
     await flushPromises()
 
     expect(filterSelected.value.has('from')).toBe(true)
+  })
+})
+
+describe('AFilterTimeInterval buttons', () => {
+  const mountButtons = (allowed = TimeIntervalQuickOptions) => mountFilter(null, null, { allowed, variant: 'buttons' })
+  const buttons = () => mounted!.findAll('.v-btn-group .v-btn')
+  const pressed = () => buttons().map((button) => button.attributes('aria-pressed'))
+
+  it('shows the allowed options and the calendar only when the custom range is allowed', async () => {
+    mountButtons()
+    await flushPromises()
+    expect(buttons()).toHaveLength(4)
+    mounted!.unmount()
+
+    mountButtons([1_440, 10_080])
+    await flushPromises()
+    expect(buttons()).toHaveLength(2)
+  })
+
+  it('sets the window on a click and clears it on a second click', async () => {
+    const { filterData, filterConfig, filterSelected } = mountButtons()
+    await flushPromises()
+
+    await buttons()[1]!.trigger('click')
+    await flushPromises()
+    expect(filterData.from).toBe(10_080)
+    expect(pressed()).toEqual(['false', 'true', 'false', 'false'])
+
+    // A submit resets `touched`; the clear must light the submit button again.
+    filterConfig.touched = false
+    await buttons()[1]!.trigger('click')
+    await flushPromises()
+    expect(filterData.from).toBeNull()
+    expect(filterConfig.touched).toBe(true)
+    expect(filterSelected.value.has('from')).toBe(false)
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false'])
+  })
+
+  // Cancelling the dialog left the window in the query with no button lit.
+  it('keeps the active button when the custom range dialog is cancelled', async () => {
+    const { filterData } = mountButtons()
+    await flushPromises()
+    await buttons()[0]!.trigger('click')
+    await flushPromises()
+
+    await buttons()[3]!.trigger('click')
+    await flushPromises()
+    document.querySelector<HTMLElement>('[data-cy="button-cancel"]')!.click()
+    await flushPromises()
+
+    expect(filterData.from).toBe(1_440)
+    expect(pressed()).toEqual(['true', 'false', 'false', 'false'])
+  })
+
+  it('shows a custom range as a chip whose close button clears it', async () => {
+    const { filterData, filterSelected } = mountButtons()
+    await flushPromises()
+    filterData.until = UNTIL
+    filterData.from = FROM
+    await flushPromises()
+    expect(pressed()).toEqual(['false', 'false', 'false', 'true'])
+    expect(filterSelected.value.get('from')?.[0].value).toBe(FROM)
+
+    await mounted!.find('.v-chip__close').trigger('click')
+    await flushPromises()
+
+    expect(filterData.from).toBeNull()
+    expect(mounted!.find('.v-chip').exists()).toBe(false)
   })
 })
 

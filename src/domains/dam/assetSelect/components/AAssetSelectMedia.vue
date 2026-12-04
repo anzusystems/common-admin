@@ -323,7 +323,13 @@ defineExpose({
           @type-change="typeChange"
           @sort-by-change="sortByChange"
         />
-        <AssetSelectLicencePresetBar />
+        <div class="subject-select__active-filters">
+          <AssetSelectLicencePresetBar />
+          <div
+            id="asset-select-active-filters"
+            class="subject-select__active-filters-target"
+          />
+        </div>
         <div
           class="subject-select__main"
           :class="{

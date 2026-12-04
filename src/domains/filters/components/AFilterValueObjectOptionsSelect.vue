@@ -16,9 +16,11 @@ const props = withDefaults(
     name: string
     items: ValueObjectOption<string | number | boolean>[]
     dataCy?: string
+    variant?: 'select' | 'buttons'
   }>(),
   {
     dataCy: 'filter-value',
+    variant: 'select',
   }
 )
 const emit = defineEmits<{
@@ -81,6 +83,22 @@ const clearField = () => {
   updateSelected(filterData[props.name])
 }
 
+const isPressed = (value: string | number | boolean) => {
+  const current = filterData[props.name]
+  return isArray(current) ? (current as (string | number | boolean)[]).includes(value) : current === value
+}
+
+const onButtonClick = (value: string | number | boolean) => {
+  const current = filterData[props.name]
+  if (isArray(current)) {
+    const values = current as (string | number | boolean)[]
+    const next = isPressed(value) ? values.filter((item) => item !== value) : [...values, value]
+    modelValue.value = next as AllowedFilterValues
+    return
+  }
+  modelValue.value = isPressed(value) ? filterConfigCurrent.value.default : value
+}
+
 const updateSelected = (newValue: AllowedFilterValues) => {
   // `null` arrives when the filter is reset from outside. Loading a hash clears every field first.
   if (isNull(newValue) || isUndefined(newValue) || (isArray(newValue) && newValue.length === 0)) {
@@ -131,7 +149,41 @@ watch(
 </script>
 
 <template>
+  <div
+    v-if="variant === 'buttons'"
+    :data-cy="dataCy"
+  >
+    <div
+      v-if="label"
+      class="text-body-small text-medium-emphasis mb-1"
+    >
+      {{ label }}
+    </div>
+    <VBtnGroup
+      role="group"
+      :aria-label="label"
+      class="w-100"
+      density="compact"
+      border
+      divided
+    >
+      <VBtn
+        v-for="item in items"
+        :key="String(item.value)"
+        class="flex-1-1-0"
+        size="small"
+        :active="isPressed(item.value)"
+        :aria-pressed="isPressed(item.value)"
+        :color="isPressed(item.value) ? 'secondary' : ''"
+        :variant="isPressed(item.value) ? 'flat' : 'text'"
+        @click.stop="onButtonClick(item.value)"
+      >
+        {{ item.title }}
+      </VBtn>
+    </VBtnGroup>
+  </div>
   <VAutocomplete
+    v-else
     v-model="modelValue"
     :items="items"
     :chips="filterConfigCurrent.multiple"

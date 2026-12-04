@@ -21,7 +21,7 @@ $sum-height: $toolbar-height + $tabs-height + $actions-height;
       min-height: 0;
     }
 
-    @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+    @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
       height: calc(100dvh - $sum-height);
       max-height: calc(100dvh - $sum-height);
     }
@@ -34,7 +34,7 @@ $sum-height: $toolbar-height + $tabs-height + $actions-height;
 
   &--no-tabs {
     .#{$class-name-root}__content {
-      @media #{map.get(vars.$display-breakpoints, 'md-and-up')} {
+      @media #{map.get(vars.$display-breakpoints, 'lg-and-up')} {
         height: calc(100dvh - $toolbar-height - $actions-height);
         max-height: calc(100dvh - $toolbar-height - $actions-height);
       }

@@ -19,6 +19,13 @@ export const TimeIntervalSpecialOptions = {
 export type TimeIntervalSpecialOptionsType =
   (typeof TimeIntervalSpecialOptions)[keyof typeof TimeIntervalSpecialOptions]
 
+export const TimeIntervalQuickOptions: TimeIntervalToolsValue[] = [
+  1_440,
+  10_080,
+  40_320,
+  TimeIntervalSpecialOptions.Custom,
+]
+
 export function useTimeIntervalOptions(allowed: TimeIntervalToolsValue[] | undefined = undefined) {
   const { t } = useI18n()
 
