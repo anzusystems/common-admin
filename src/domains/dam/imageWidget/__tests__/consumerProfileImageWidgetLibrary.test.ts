@@ -224,6 +224,7 @@ describe.each(consumerProfiles)('the image widget and the library of the DAM und
               'described',
               'generatedBySystem',
               'keywordIds',
+              'sourceIds',
               'text',
               'visible',
             ]

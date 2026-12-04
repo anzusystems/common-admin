@@ -16,21 +16,19 @@ const showLicences = computed(() => selectConfig.value.length > 1)
 <template>
   <div
     v-if="showLicences"
-    class="asset-select-preset-bar d-flex flex-wrap align-center border-b px-2 py-1"
+    class="a-selected-filters"
     data-cy="asset-select-licence-bar"
   >
-    <div class="a-selected-filters my-1">
-      <div class="a-selected-filters__label text-body-small">{{ t('common.assetSelect.preset.groupLicences') }}:</div>
-      <div class="a-selected-filters__chips">
-        <VChip
-          v-for="licenceId in selectedLicenceIds"
-          :key="licenceId"
-          size="small"
-          class="a-selected-filters__chip"
-        >
-          {{ assetSelectStore.licenceTitle(licenceId) }}
-        </VChip>
-      </div>
+    <div class="a-selected-filters__label text-body-small">{{ t('common.assetSelect.preset.groupLicences') }}:</div>
+    <div class="a-selected-filters__chips">
+      <VChip
+        v-for="licenceId in selectedLicenceIds"
+        :key="licenceId"
+        size="small"
+        class="a-selected-filters__chip"
+      >
+        {{ assetSelectStore.licenceTitle(licenceId) }}
+      </VChip>
     </div>
   </div>
 </template>

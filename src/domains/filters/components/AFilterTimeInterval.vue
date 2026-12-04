@@ -28,11 +28,13 @@ const props = withDefaults(
     nameFrom: string
     nameUntil: string
     allowed?: TimeIntervalToolsValue[]
+    variant?: 'select' | 'buttons'
     placeholder?: string | undefined
     dataCy?: string
   }>(),
   {
     allowed: undefined,
+    variant: 'select',
     placeholder: undefined,
     dataCy: 'filter-time-interval',
   }
@@ -89,6 +91,7 @@ const dialogData = ref<{ from: DatetimeUTCNullable; until: DatetimeUTCNullable }
   until: untilNow(),
 })
 const displayFromTo = ref(false)
+const rangeText = computed(() => dateTimePretty(dialogData.value.from) + ' - ' + dateTimePretty(dialogData.value.until))
 
 const { v$ } = useFilterTimeIntervalValidators(dialogData)
 
@@ -106,6 +109,7 @@ const { showValidationError } = useAlerts()
 
 const onClear = () => {
   clearField()
+  filterConfig.touched = true
   // Clearing restores the default, and an absolute default keeps
   // its window. The value does not change, so no watcher runs.
   // Re-derive the display and the chip here, or the control shows "everything" while the query still has the window.
@@ -129,7 +133,7 @@ defineExpose({ onClear })
 
 const onDialogClose = () => {
   dialogCustom.value = false
-  modelInternal.value = null
+  syncDisplayToValue(filterData[props.nameFrom])
 }
 
 const clearField = () => {
@@ -149,12 +153,7 @@ const updateSelected = (fromValue: AllowedFilterValues) => {
     const customOption = getTimeIntervalOption(TimeIntervalSpecialOptions.Custom)!
     filterSelected.value.set(props.nameFrom, [
       {
-        title:
-          customOption.title +
-          ': ' +
-          dateTimePretty(dialogData.value.from) +
-          ' - ' +
-          dateTimePretty(dialogData.value.until),
+        title: customOption.title + ': ' + rangeText.value,
         value: fromValue,
       },
     ])
@@ -221,13 +220,88 @@ const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) =
   filterData[props.nameUntil] = null
   modelValue.value = item.value
 }
+
+const buttonItems = computed(() =>
+  timeIntervalOptions.value.filter((item) => !isNull(item.value) && item.value !== TimeIntervalSpecialOptions.Custom)
+)
+const customTitle = computed(() => getTimeIntervalOption(TimeIntervalSpecialOptions.Custom)?.title)
+
+const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
+  if (modelInternal.value === item.value) {
+    onClear()
+    return
+  }
+  onInternalItemChange(item)
+}
 </script>
 
 <template>
+  <div
+    v-if="variant === 'buttons'"
+    :data-cy="dataCy"
+  >
+    <div
+      v-if="label"
+      class="text-body-small text-medium-emphasis mb-1"
+    >
+      {{ label }}
+    </div>
+    <VBtnGroup
+      role="group"
+      :aria-label="label"
+      class="w-100"
+      density="compact"
+      border
+      divided
+    >
+      <VBtn
+        v-for="item in buttonItems"
+        :key="String(item.value)"
+        class="flex-1-1-0"
+        size="small"
+        :active="modelInternal === item.value"
+        :aria-pressed="modelInternal === item.value"
+        :color="modelInternal === item.value ? 'secondary' : ''"
+        :variant="modelInternal === item.value ? 'flat' : 'text'"
+        @click.stop="onQuickClick(item)"
+      >
+        {{ item.title }}
+      </VBtn>
+      <VBtn
+        v-if="customTitle"
+        size="small"
+        :aria-label="customTitle"
+        :active="displayFromTo"
+        :aria-pressed="displayFromTo"
+        :color="displayFromTo ? 'secondary' : ''"
+        :variant="displayFromTo ? 'flat' : 'text'"
+        @click.stop="onEditInterval(!displayFromTo)"
+      >
+        <VIcon icon="mdi-calendar" />
+        <VTooltip
+          activator="parent"
+          location="bottom"
+        >
+          {{ customTitle }}
+        </VTooltip>
+      </VBtn>
+    </VBtnGroup>
+    <VChip
+      v-if="displayFromTo"
+      size="small"
+      closable
+      close-label="common.button.remove"
+      class="mt-2"
+      @click="onEditInterval()"
+      @click:close="onClear"
+    >
+      {{ rangeText }}
+    </VChip>
+  </div>
   <VTextarea
-    v-if="displayFromTo"
+    v-else-if="displayFromTo"
     :label="label"
-    :model-value="dateTimePretty(dialogData.from) + ' - ' + dateTimePretty(dialogData.until)"
+    :model-value="rangeText"
     readonly
     rows="1"
     auto-grow

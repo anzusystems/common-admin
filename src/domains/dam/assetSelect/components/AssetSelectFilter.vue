@@ -8,6 +8,7 @@ import AssetSelectFilterForm from '@/domains/dam/assetSelect/components/AssetSel
 import { useAssetListFilter } from '@/domains/dam/assetSelect/filter/AssetFilter'
 import { FilterConfigKey, FilterDataKey } from '@/domains/filters/utils/filterInjectionKeys'
 import AFilterWrapperSubjectSelect from '@/domains/subjectSelect/components/AFilterWrapperSubjectSelect.vue'
+import AFiltersSelected from '@/domains/filters/components/FiltersSelected.vue'
 import { useFilterHelpers } from '@/domains/filters/composables/filterFactory'
 import { useCommonAdminCoreDamOptions } from '@/domains/dam/composables/commonAdminCoreDamOptions'
 import { useSidebar } from '@/domains/dam/assetSelect/composables/assetSelectFilterSidebar'
@@ -113,6 +114,12 @@ onMounted(() => {
             :enabled-filters="assetListEnabledFilters"
             :config-name="damConfigName"
           />
+          <Teleport
+            defer
+            to="#asset-select-active-filters"
+          >
+            <AFiltersSelected />
+          </Teleport>
         </template>
       </AFilterWrapperSubjectSelect>
     </div>

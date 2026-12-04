@@ -6,7 +6,7 @@ export const AssetSelectGridView = {
   Table: 'table',
 } as const
 export type AssetSelectGridViewType = (typeof AssetSelectGridView)[keyof typeof AssetSelectGridView]
-export const AssetSelectGridViewDefault = AssetSelectGridView.Masonry
+export const AssetSelectGridViewDefault = AssetSelectGridView.Thumbnail
 
 const gridView = ref<AssetSelectGridViewType>(AssetSelectGridViewDefault)
 

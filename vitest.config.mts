@@ -62,6 +62,7 @@ export default defineConfig({
       'vuetify/components/VTooltip',
       'vuetify/components/VToolbar',
       'vuetify/components/VBtnToggle',
+      'vuetify/components/VBtnGroup',
       'vuetify/components/VImg',
       'vuetify/components/VProgressCircular',
       'vuetify/components/VProgressLinear',

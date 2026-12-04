@@ -1,6 +1,15 @@
 import { createFilter, createFilterStore, type MakeFilterOption } from '@/domains/filters/composables/filterFactory'
 import { ENTITY } from '@/domains/dam/api/damAssetApi'
 import { SYSTEM_CORE_DAM } from '@/domains/dam/api/damConstants'
+import type { ValueObjectOption } from '@/shared/types/ValueObject'
+
+// The web asks DAM for 1200×800 (wide article, social share) and 1920×1080 (hero), and DAM enlarges a smaller
+// original. 2400 sits in the sparse band between the exports (1920–2048) and the camera originals (3000 and more), so
+// it picks the originals that still allow a crop at 1920 (#87835).
+const minDimensionOptions = (steps: number[]): ValueObjectOption<number>[] =>
+  steps.map((px) => ({ value: px, title: `${px} px` }))
+export const ImageMinWidthOptions = minDimensionOptions([1_200, 1_920, 2_400])
+export const ImageMinHeightOptions = minDimensionOptions([800, 1_080])
 
 export const filterFieldsList = [
   {
@@ -20,17 +29,24 @@ export const filterFieldsList = [
     titleT: 'common.assetSelect.filter.assetAndMainFileIds',
   },
   { name: 'authorIds' as const, default: [], titleT: 'common.assetSelect.filter.authorIds' },
+  { name: 'sourceIds' as const, default: [], titleT: 'common.assetSelect.filter.sourceIds' },
   { name: 'createdByIds' as const, default: [], titleT: 'common.assetSelect.filter.createdByIds' },
   { name: 'mostDominantColor' as const, default: [] },
   { name: 'closestMostDominantColor' as const, default: [] },
   { name: 'codecName' as const, default: [] },
-  { name: 'orientation' as const, default: [] },
+  { name: 'orientation' as const, default: [], titleT: 'common.assetSelect.filter.orientation' },
   { name: 'described' as const, default: null, titleT: 'common.assetSelect.filter.described' },
-  { name: 'visible' as const, default: true, titleT: 'common.assetSelect.filter.visible' },
+  {
+    name: 'visible' as const,
+    default: true,
+    titleT: 'common.assetSelect.filter.visible',
+    render: { selectedAtDefault: false },
+  },
   {
     name: 'generatedBySystem' as const,
     default: false,
     titleT: 'common.assetSelect.filter.generatedBySystem',
+    render: { selectedAtDefault: false },
   },
   { name: 'inPodcast' as const, default: null },
   { name: 'podcastIds' as const, default: [], titleT: 'common.assetSelect.filter.podcastIds' },
@@ -46,9 +62,9 @@ export const filterFieldsList = [
   { name: 'shortestDimensionUntil' as const, default: null, type: 'integer' },
   { name: 'pixelSizeFrom' as const, default: null, type: 'integer' },
   { name: 'pixelSizeUntil' as const, default: null, type: 'integer' },
-  { name: 'widthFrom' as const, default: null, type: 'integer' },
+  { name: 'widthFrom' as const, default: null, type: 'integer', titleT: 'common.assetSelect.filter.widthFrom' },
   { name: 'widthUntil' as const, default: null, type: 'integer' },
-  { name: 'heightFrom' as const, default: null, type: 'integer' },
+  { name: 'heightFrom' as const, default: null, type: 'integer', titleT: 'common.assetSelect.filter.heightFrom' },
   { name: 'heightUntil' as const, default: null, type: 'integer' },
   { name: 'ratioWidthFrom' as const, default: null, type: 'integer' },
   { name: 'ratioWidthUntil' as const, default: null, type: 'integer' },
