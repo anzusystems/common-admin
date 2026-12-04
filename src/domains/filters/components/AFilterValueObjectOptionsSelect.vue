@@ -160,6 +160,8 @@ watch(
       {{ label }}
     </div>
     <VBtnGroup
+      role="group"
+      :aria-label="label"
       class="w-100"
       density="compact"
       border

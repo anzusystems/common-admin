@@ -88,7 +88,7 @@ const idHint = computed(() =>
 )
 
 const moreFiltersShown = computed(() => ({
-  orientation: isFilterEnabled('orientation'),
+  orientation: isImage.value && isFilterEnabled('orientation'),
   createdByIds: isFilterEnabled('createdByIds'),
   described: isFilterEnabled('described'),
   visible: isFilterEnabled('visible'),
