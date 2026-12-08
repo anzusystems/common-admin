@@ -309,16 +309,22 @@ describe('ALogoutView', () => {
     expect(logout).toHaveBeenCalledTimes(1)
   })
 
-  it('tells nobody without a sign-out address', async () => {
+  // An empty address reloaded `/logout`, which mounted this view again: the admin reloaded forever.
+  it.each<[string, { logoutUrl?: () => string }]>([
+    ['not given', {}],
+    ['empty', { logoutUrl: () => '' }],
+    ['missing from the configuration', { logoutUrl: () => undefined as unknown as string }],
+  ])('stays and tells nobody when the sign-out address is %s', async (_what, props) => {
+    const page = location.href
     let told = false
     const probe = new RealBroadcastChannel(channelName)
     probe.addEventListener('message', () => (told = true))
-    const wrapper = mount(ALogoutView)
+    const wrapper = mount(ALogoutView, { props })
     await new Promise((resolve) => setTimeout(resolve, 100))
     wrapper.unmount()
     probe.close()
 
-    expect(told).toBe(false)
+    expect([told, location.href]).toEqual([false, page])
   })
 })
 
