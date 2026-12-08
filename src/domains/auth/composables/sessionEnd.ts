@@ -35,7 +35,10 @@ const post = (type: string) => {
 
 const onPageHide = () => clearTimeout(end?.stayTimer)
 
-/** Tells the other tabs of this admin (its origin) that its session ends. `ALogoutView` sends it. */
+/**
+ * Tells the other tabs of this admin (its origin) that its session ends. `ALogoutView` sends it, and so must an admin
+ * that leaves for the sign-out address without that view.
+ */
 export function broadcastSessionEnd(): void {
   post(SESSION_ENDED)
 }

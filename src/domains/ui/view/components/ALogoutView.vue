@@ -13,11 +13,13 @@ const props = withDefaults(
 
 // The sign-out address replaces the admin's `/logout` in browser history. Otherwise
 // Back after the next sign-in reaches `/logout` and signs the user out at once.
-// Every sign-out of the admins comes here, so the other tabs learn of it here.
+// A sign-out that comes here tells the other tabs here.
+// An empty address would reload `/logout`, and with it this view, forever.
 onMounted(() => {
-  if (!props.logoutUrl) return
+  const url = props.logoutUrl?.()
+  if (!url) return
   broadcastSessionEnd()
-  window.location.replace(props.logoutUrl())
+  window.location.replace(url)
 })
 </script>
 
