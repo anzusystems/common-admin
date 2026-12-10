@@ -27,7 +27,7 @@ export interface UseUserAdminConfigWriterOptions {
    * The changes made before it started are written by it; those made while it runs get a write of their own.
    */
   write: () => Promise<void>
-  /** Called once per run of failures, a 403 included; a successful write ends the run. */
+  /** Called once per run of failures, and again for the 403 that stops the writer; a successful write ends the run. */
   onError?: (error: unknown) => void
   /** A 403: the writer stops until the page is reloaded and forgets what waited, so the caller drops its changes. */
   onForbidden?: (error: unknown) => void
@@ -81,6 +81,8 @@ export function useUserAdminConfigWriter(options: UseUserAdminConfigWriterOption
       clearTimers()
       return options.write()
     }
+    // Not due any more while the lock is asked for: a request the browser rejects goes to the backoff, not round again.
+    due = false
     const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
     if (options.lock !== undefined && locks) return locks.request(options.lock, run)
     return run()

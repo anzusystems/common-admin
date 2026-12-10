@@ -208,6 +208,22 @@ describe('useUserAdminConfigWriter', () => {
     expect(b.writer.pending.value).toBe(false)
   })
 
+  it('puts a lock request the browser rejects on the backoff instead of asking again at once', async () => {
+    const request = vi.fn(() => Promise.reject(new Error('lock refused')))
+    stubLocks({ request })
+    const { writer, write, onError } = setup({ lock: 'anzu-uac:cms:1:seenRecords:list' })
+    writer.schedule()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(write).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(writer.pending.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(MINUTE - 1)
+    expect(request).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
   it('writes unlocked where the browser has no Web Locks (an insecure context)', async () => {
     stubLocks(undefined)
     const { writer, write } = setup({ lock: 'anzu-uac:cms:1:seenRecords:list' })

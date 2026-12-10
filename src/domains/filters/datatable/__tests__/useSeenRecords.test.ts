@@ -285,6 +285,36 @@ describe('useSeenRecords', () => {
     expect(seenKeys(server.stored())).toEqual(['5', '9'])
   })
 
+  it('writes again a mark another device saved with an older time', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList()
+    await settle()
+    seen.markSeen({ id: 5 })
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    const today = server.stored().seen['5']!
+    server.rows[0]!.data = { upTo: 1, seen: { 5: today - 6 * DAY } }
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    focus()
+    await settle()
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.request).toHaveBeenCalledTimes(2)
+    expect(server.stored().seen['5']).toBe(today)
+  })
+
+  it('sends nothing when the list is disabled while a write looks the row up', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const enabled = ref(true)
+    const { seen } = mountList({ enabled })
+    await settle()
+    seen.markSeen({ id: 5 })
+    const lookup = server.holdNext('GET')
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    enabled.value = false
+    lookup.resolve()
+    await settle()
+    expect(server.request).not.toHaveBeenCalled()
+  })
+
   it('writes once when the list is closed and the tab hidden before the delay passed', async () => {
     server.seed({ upTo: 1, seen: {} })
     const list = mountList()
@@ -349,6 +379,16 @@ describe('useSeenRecords', () => {
     expect(seen.isUnseen({ id: 2 })).toBe(true)
     expect(seen.isUnseen({ id: 5 })).toBe(false)
     expect(seen.isUnseen({ id: 1 })).toBe(false)
+  })
+
+  it('shows nothing as unseen on a first visit until the first list sets where it starts', async () => {
+    const { seen } = mountList()
+    await settle()
+    expect(server.get).toHaveBeenCalledTimes(1)
+    expect(seen.isUnseen({ id: 20 })).toBe(false)
+    seen.initialize([{ id: 15 }])
+    expect(seen.isUnseen({ id: 15 })).toBe(false)
+    expect(seen.isUnseen({ id: 20 })).toBe(true)
   })
 
   it("keeps the server's upTo over the first list", async () => {

@@ -126,9 +126,13 @@ const createState = (options: {
     if (stored.upTo !== null) upTo.value = stored.upTo
   }
 
-  // What this page holds and the row lacks: lost to a save of another device that did not know it yet.
+  // What this page holds and the row lacks or holds older: lost to a save of another device that did not know it yet.
   const rowLacks = (stored: UserAdminConfigDataSeenRecords) =>
-    (upTo.value !== null && stored.upTo === null) || Object.keys(seen.value).some((key) => !(key in stored.seen))
+    (upTo.value !== null && stored.upTo === null) ||
+    Object.entries(seen.value).some(([key, at]) => {
+      const storedAt = stored.seen[key]
+      return storedAt === undefined || storedAt < at
+    })
 
   /** After every successful lookup, also a write's. */
   const applyLookup = (row: UserAdminConfig | null, inWrite: boolean) => {
@@ -181,7 +185,7 @@ const createState = (options: {
   const write = async () => {
     if (!active()) return
     const row = await fetchOwnUserAdminConfig<UserAdminConfigDataSeenRecords>(own)
-    if (stopped.value) return
+    if (!active()) return
     applyLookup(row, true)
     const data: UserAdminConfigDataSeenRecords = { upTo: upTo.value, seen: { ...seen.value } }
     if (row) {
@@ -220,8 +224,9 @@ const createState = (options: {
       enabled = value
     },
     isUnseen: (key) => {
-      if (!lookedUp.value || stopped.value) return false
-      if (upTo.value !== null && compareLiveListingKeys(key, upTo.value) <= 0) return false
+      // Before the first list sets the first visit, everything shown counts as seen.
+      if (!lookedUp.value || stopped.value || upTo.value === null) return false
+      if (compareLiveListingKeys(key, upTo.value) <= 0) return false
       const at = seen.value[String(key)]
       return at === undefined || !fresh(at, Date.now())
     },
