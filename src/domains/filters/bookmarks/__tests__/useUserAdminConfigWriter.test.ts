@@ -150,6 +150,21 @@ describe('useUserAdminConfigWriter', () => {
     expect(writer.pending.value).toBe(false)
   })
 
+  it('tells the caller of a 403 also after an earlier failure of the run was reported', async () => {
+    const forbidden = new AnzuApiForbiddenError()
+    const { writer, write, onError, onForbidden } = setup()
+    write.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(forbidden)
+    writer.schedule()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onError).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(onError).toHaveBeenCalledTimes(2)
+    expect(onError).toHaveBeenLastCalledWith(forbidden)
+    expect(onForbidden).toHaveBeenCalledWith(forbidden)
+    expect(writer.stopped.value).toBe(true)
+  })
+
   it('writes at once on flush and not again when the delay would have passed', async () => {
     const { writer, write } = setup()
     writer.schedule()

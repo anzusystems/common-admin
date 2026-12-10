@@ -95,7 +95,8 @@ export function useUserAdminConfigWriter(options: UseUserAdminConfigWriterOption
       due = false
       clearTimers()
       sync()
-      if (first) options.onError?.(error)
+      // Told also after an earlier failure of the run: from now on nothing is saved.
+      options.onError?.(error)
       options.onForbidden?.(error)
       return
     }

@@ -263,6 +263,28 @@ describe('useSeenRecords', () => {
     expect(seenKeys(server.stored())).toEqual(['5', '9'])
   })
 
+  it('writes again the marks of another device a lookup brought while a write that did not carry them ran', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList()
+    await settle()
+    seen.markSeen({ id: 5 })
+    const put = server.holdNext('PUT')
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.request).toHaveBeenCalledTimes(1)
+    // Another device saves its mark while this write's PUT, built without it, is on its way.
+    server.rows[0]!.data = { upTo: 1, seen: { 9: Date.now() } }
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    focus()
+    await settle()
+    expect(seen.isUnseen({ id: 9 })).toBe(false)
+    put.resolve()
+    await settle()
+    expect(seenKeys(server.stored())).toEqual(['5'])
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.request).toHaveBeenCalledTimes(2)
+    expect(seenKeys(server.stored())).toEqual(['5', '9'])
+  })
+
   it('writes once when the list is closed and the tab hidden before the delay passed', async () => {
     server.seed({ upTo: 1, seen: {} })
     const list = mountList()

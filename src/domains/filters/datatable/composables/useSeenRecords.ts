@@ -201,7 +201,10 @@ const createState = (options: {
           data,
         })
     // Merged, never assigned: a mark made while the write ran stays.
-    merge(readSeenRecordsData(saved.data))
+    const written = readSeenRecordsData(saved.data)
+    merge(written)
+    // A lookup during the write may have brought marks of another device this write did not carry.
+    if (rowLacks(written)) writer.schedule()
   }
 
   const writer: UserAdminConfigWriter = useUserAdminConfigWriter({
