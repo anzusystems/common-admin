@@ -26,6 +26,8 @@ export interface UseSeenRecordsOptions<T> {
   systemResource: string
   /** An autoincrement id, or a UTC datetime string in one format. */
   key: (item: T) => LiveListingKey
+  /** When the record came, e.g. its `createdAt` (UTC datetime or epoch ms): older than `ttlDays` counts as seen. */
+  time?: (item: T) => string | number | null | undefined
   /** `false`: nothing shows as unseen and nothing is requested. */
   enabled?: MaybeRefOrGetter<boolean>
   ttlDays?: number
@@ -36,9 +38,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const LOOKUP_GAP_MS = 60_000
 
 interface SeenRecordsState {
+  ttlMs: number
   setEnabled: (enabled: () => boolean) => void
   isUnseen: (key: LiveListingKey) => boolean
-  markSeen: (keys: LiveListingKey[]) => void
+  markSeen: (marks: Array<{ key: LiveListingKey; at: number }>) => void
   initialize: (newest: LiveListingKey) => void
   mount: () => () => void
   requestLookup: () => void
@@ -213,6 +216,7 @@ const createState = (options: {
   })
 
   return {
+    ttlMs: options.ttlMs,
     setEnabled: (value) => {
       enabled = value
     },
@@ -223,11 +227,10 @@ const createState = (options: {
       const at = seen.value[String(key)]
       return at === undefined || !fresh(at, Date.now())
     },
-    markSeen: (keys) => {
-      if (!active() || keys.length === 0) return
-      const at = Date.now()
+    markSeen: (marks) => {
+      if (!active() || marks.length === 0) return
       const next = { ...seen.value }
-      for (const key of keys) next[String(key)] = at
+      for (const { key, at } of marks) next[String(key)] = Math.max(next[String(key)] ?? at, at)
       seen.value = next
       writer.schedule()
     },
@@ -307,12 +310,31 @@ export function useSeenRecords<T>(options: UseSeenRecordsOptions<T>) {
       return newest === null || compareLiveListingKeys(key, newest) > 0 ? key : newest
     }, null)
 
-  const isUnseen = (item: T) => isEnabled() && current.isUnseen(options.key(item))
+  const timeOf = (item: T) => {
+    const time = options.time?.(item)
+    if (time === null || time === undefined) return Number.NaN
+    return typeof time === 'number' ? time : Date.parse(time)
+  }
 
+  // The state's TTL, by which its marks expire: another caller's `ttlDays` would open a gap.
+  const isOld = (item: T) => {
+    const came = timeOf(item)
+    return Number.isFinite(came) && Date.now() - came >= current.ttlMs
+  }
+
+  const isUnseen = (item: T) => isEnabled() && !isOld(item) && current.isUnseen(options.key(item))
+
+  // Never before the record came, even with a lagging browser clock: the mark expires only once the record is old.
   const markSeen = (item: T | readonly T[]) => {
     if (!isEnabled()) return
     const items = (Array.isArray(item) ? item : [item]) as readonly T[]
-    current.markSeen(items.map((one) => options.key(one)))
+    const now = Date.now()
+    current.markSeen(
+      items.map((one) => {
+        const came = timeOf(one)
+        return { key: options.key(one), at: Number.isFinite(came) ? Math.max(now, came) : now }
+      })
+    )
   }
 
   /** Call with every full load of the list; the first non-empty one sets the first visit. */
