@@ -41,6 +41,7 @@ const createServer = () => {
   const rows: UserAdminConfig[] = []
   let lastId = 0
   const holds: Record<string, Array<Promise<void>>> = {}
+  const afterHolds: Record<string, Array<Promise<void>>> = {}
   const held = async (method: string) => {
     const hold = holds[method]?.shift()
     if (hold) await hold
@@ -76,7 +77,10 @@ const createServer = () => {
     const index = rows.findIndex((row) => row.id === id)
     if (index < 0) throw httpError(404)
     rows[index] = { ...body, id }
-    return { status: 200, data: structuredClone(rows[index]), config: {} }
+    const answer = structuredClone(rows[index])
+    const after = afterHolds[config.method]?.shift()
+    if (after) await after
+    return { status: 200, data: answer, config: {} }
   })
   const instance = { get, request } as unknown as AxiosInstance
 
@@ -85,6 +89,12 @@ const createServer = () => {
     get,
     request,
     client: () => instance,
+    /** The next request of the method is applied at once, but answered only when `resolve` is called. */
+    holdAnswerNext: (method: string) => {
+      const hold = deferred()
+      ;(afterHolds[method] ??= []).push(hold.promise)
+      return hold
+    },
     /** The next request of the method waits until `resolve` is called. */
     holdNext: (method: string) => {
       const hold = deferred()
@@ -313,6 +323,26 @@ describe('useSeenRecords', () => {
     lookup.resolve()
     await settle()
     expect(server.request).not.toHaveBeenCalled()
+  })
+
+  it('writes a mark again when a lookup finds it missing while the write that saved it awaits its answer', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList()
+    await settle()
+    seen.markSeen({ id: 5 })
+    const answer = server.holdAnswerNext('PUT')
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(seenKeys(server.stored())).toEqual(['5'])
+    // Another device, which looked the row up before, saves it without the mark.
+    server.rows[0]!.data = { upTo: 1, seen: {} }
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    focus()
+    await settle()
+    answer.resolve()
+    await settle()
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.request).toHaveBeenCalledTimes(2)
+    expect(seenKeys(server.stored())).toEqual(['5'])
   })
 
   it('writes once when the list is closed and the tab hidden before the delay passed', async () => {

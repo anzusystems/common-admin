@@ -149,8 +149,8 @@ const createState = (options: {
     }
     // A write saves what it merged itself.
     if (inWrite) return
-    // A write waiting or running saves the whole memory anyway.
-    if (firstVisit || (!writer.pending.value && rowLacks(stored))) writer.schedule()
+    // Also while a write waits or runs: one already on its way carries what it merged before this lookup.
+    if (firstVisit || rowLacks(stored)) writer.schedule()
   }
 
   const lookup = async () => {

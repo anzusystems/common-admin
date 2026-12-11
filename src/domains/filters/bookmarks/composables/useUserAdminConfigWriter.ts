@@ -107,6 +107,8 @@ export function useUserAdminConfigWriter(options: UseUserAdminConfigWriterOption
     failures += 1
     // A change made during the write already has its own write coming.
     if (timer === undefined) {
+      // An attempt the browser refused before its write started left the earlier retry running.
+      clearTimeout(retryTimer)
       retryTimer = setTimeout(() => {
         retryTimer = undefined
         due = true

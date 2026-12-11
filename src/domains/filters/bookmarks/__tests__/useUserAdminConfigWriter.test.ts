@@ -224,6 +224,28 @@ describe('useUserAdminConfigWriter', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps one retry timer when a lock request is refused after an earlier failure', async () => {
+    let call = 0
+    const request = vi.fn((_name: string, callback: () => Promise<unknown>) => {
+      call += 1
+      return call === 2 ? Promise.reject(new Error('lock refused')) : callback()
+    })
+    stubLocks({ request })
+    const { writer, write } = setup({ lock: 'anzu-uac:cms:1:seenRecords:list' })
+    write.mockRejectedValueOnce(new Error('offline'))
+    writer.schedule()
+    await vi.advanceTimersByTimeAsync(1000)
+    writer.schedule()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(request).toHaveBeenCalledTimes(2)
+    // The first retry (1 min) was replaced by the second (2 min).
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(request).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(request).toHaveBeenCalledTimes(3)
+    expect(writer.pending.value).toBe(false)
+  })
+
   it('writes unlocked where the browser has no Web Locks (an insecure context)', async () => {
     stubLocks(undefined)
     const { writer, write } = setup({ lock: 'anzu-uac:cms:1:seenRecords:list' })
