@@ -1,6 +1,8 @@
 {version} — unreleased
 ===
 
+### BREAKING CHANGES
+
 ### Added
 
 ### Changed
