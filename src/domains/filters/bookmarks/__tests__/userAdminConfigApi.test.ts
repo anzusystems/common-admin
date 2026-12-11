@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AxiosInstance } from 'axios'
 import { useUserAdminConfigApi } from '@/domains/filters/bookmarks/api/userAdminConfigApi'
 import { defaultApiErrorLogger, setApiErrorLogger } from '@/domains/api/utils/apiErrors'
+import { usePagination } from '@/domains/api/composables/pagination'
+import { useUserAdminConfigInnerFilter } from '@/domains/filters/bookmarks/filter/UserAdminConfigFilter'
 
 // The endpoint answers 204, which axios delivers as `data: ''`.
 // Read as a call that owes a body, every save of the manage
@@ -36,6 +38,24 @@ describe('updating bookmark positions', () => {
   })
 })
 
+describe('fetching the list', () => {
+  it('asks the endpoint the api was made with', async () => {
+    const get = vi.fn().mockResolvedValue({ status: 200, data: { data: [], totalCount: 0 } })
+    const { useFetchUserAdminConfigList } = useUserAdminConfigApi(
+      () => ({ get }) as unknown as AxiosInstance,
+      'cms',
+      'userAdminConfig',
+      '/adm/v2/user-admin-config'
+    )
+    const { pagination } = usePagination('id')
+    const { filterData, filterConfig } = useUserAdminConfigInnerFilter('cms', 'userAdminConfig')
+
+    await useFetchUserAdminConfigList().execute(pagination, filterData, filterConfig)
+
+    expect(get.mock.calls[0]![0]).toMatch(/^\/adm\/v2\/user-admin-config\?/)
+  })
+})
+
 describe('finding the own row', () => {
   const own = { user: 7, configType: 'seenRecords', layoutType: 'desktop', systemResource: 'blog_article' } as const
   const row = (id: number, customName: string, configType: string = own.configType) => ({
@@ -45,7 +65,6 @@ describe('finding the own row', () => {
     customName,
     data: {},
   })
-  // Pages of 20, as the lookup asks for; the url says which.
   const serve = (rows: ReturnType<typeof row>[]) =>
     vi.fn(async (url: string) => {
       const query = new URLSearchParams(url.split('?')[1])

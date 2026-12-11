@@ -15,7 +15,7 @@ export const END_POINT = '/adm/v1/user-admin-config'
 const ENTITY = 'userAdminConfig'
 const OWN_PAGE_SIZE = 20
 
-/** Names the row a user keeps of one kind of config for one resource and layout: the one without a `customName`. */
+/** The user's own row is the one without a `customName`. */
 export interface UserAdminConfigOwn {
   user: IntegerId
   configType: UserAdminConfigTypeType
@@ -25,7 +25,7 @@ export interface UserAdminConfigOwn {
 
 export interface FetchOwnUserAdminConfigParams {
   signal?: AbortSignal
-  /** `false`: a failure is still thrown but not sent to the api error logger. */
+  /** `false`: a failure is thrown but not logged. */
   report?: boolean
 }
 
@@ -36,13 +36,9 @@ export function useUserAdminConfigApi(
   endPoint: string = END_POINT
 ) {
   const useFetchUserAdminConfigList = () =>
-    useApiFetchList<UserAdminConfig>({ client, system, entity, urlTemplate: END_POINT })
+    useApiFetchList<UserAdminConfig>({ client, system, entity, urlTemplate: endPoint })
 
-  /**
-   * The user's own row of a config, `null` when there is none. The rows are read page by page until it is found.
-   * The empty `customName` is picked here, as the query builder leaves an empty filter out and named rows
-   * (bookmarks) come back too.
-   */
+  /** The empty `customName` is picked here: the query builder drops an empty filter, so named rows come back too. */
   const fetchOwnUserAdminConfig = async <TData = UserAdminConfig['data']>(
     own: UserAdminConfigOwn,
     params: FetchOwnUserAdminConfigParams = {}
@@ -57,8 +53,7 @@ export function useUserAdminConfigApi(
 
     for (;;) {
       const items = await execute(pagination, filterData, filterConfig, params)
-      // All checked here too: a backend that does not know a filter value may leave it out, and a row of another
-      // kind would then be taken and overwritten.
+      // All checked again: a backend ignoring a filter would hand over a row of another kind to overwrite.
       const found = items.find(
         (item) =>
           (item.customName ?? '') === '' &&

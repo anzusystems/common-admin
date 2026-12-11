@@ -10,9 +10,6 @@ import {
 import type { UserAdminConfig, UserAdminConfigDataSeenRecords } from '@/domains/filters/bookmarks/types/UserAdminConfig'
 import { defaultApiErrorLogger, setApiErrorLogger } from '@/domains/api/utils/apiErrors'
 
-// The records of a list the user has seen, kept in the user's admin config row: a mocked server holds the rows,
-// a mocked `navigator.locks` lets the tabs of one browser write one after another.
-
 type Item = { id: number }
 
 const USER = 7
@@ -122,7 +119,6 @@ const createServer = () => {
       })
     },
     stored: () => rows[0]?.data as UserAdminConfigDataSeenRecords,
-    /** What each PUT and POST sent. */
     writes: () =>
       request.mock.calls.map(([config]) => ({
         method: config.method,
@@ -131,7 +127,7 @@ const createServer = () => {
   }
 }
 
-// Web Locks as the browser grants them: one holder per name, the others wait in the order they asked.
+// One holder per name, the others wait in the order they asked.
 const createLocks = () => {
   const tails = new Map<string, Promise<unknown>>()
   return {
@@ -153,7 +149,6 @@ let server: ReturnType<typeof createServer>
 let locks: ReturnType<typeof createLocks>
 const scopes: ReturnType<typeof effectScope>[] = []
 
-/** A list using the seen records, shown until `unmount`. */
 const mountList = (options: Partial<UseSeenRecordsOptions<Item>> = {}) => {
   const scope = effectScope()
   scopes.push(scope)

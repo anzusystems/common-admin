@@ -5,12 +5,9 @@ import {
 } from '@/domains/filters/bookmarks/composables/useUserAdminConfigWriter'
 import { AnzuApiForbiddenError } from '@/shared/error/AnzuApiForbiddenError'
 
-// The writer of a user admin config row, shared by the seen records and the pinned widgets of admin-cms. It runs at
-// module level, outside any component, and the tabs of one browser write one after another under a Web Lock.
-
 const MINUTE = 60_000
 
-// Web Locks as the browser grants them: one holder per name, the others wait in the order they asked.
+// One holder per name, the others wait in the order they asked.
 const createLocks = () => {
   const tails = new Map<string, Promise<unknown>>()
   return {

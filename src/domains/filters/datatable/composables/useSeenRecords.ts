@@ -19,20 +19,16 @@ import {
 } from '@/domains/filters/bookmarks/composables/useUserAdminConfigWriter'
 
 export interface UseSeenRecordsOptions<T> {
-  /** The client of the system that keeps the user admin configs. */
   client: AxiosClientFn
   system: string
-  /** The signed-in user; without one nothing is requested. */
   userId: IntegerId
-  /** The row's resource, e.g. `contentHub_externalContent`. Lists under one resource share what was seen. */
+  /** Lists under one resource share what was seen. */
   systemResource: string
   /** An autoincrement id, or a UTC datetime string in one format. */
   key: (item: T) => LiveListingKey
-  /** `false`: nothing shows as unseen and nothing is requested, e.g. without the right to save the row. */
+  /** `false`: nothing shows as unseen and nothing is requested. */
   enabled?: MaybeRefOrGetter<boolean>
-  /** How long a record stays seen. Default 7 days. */
   ttlDays?: number
-  /** The wait from the first unsaved mark to its write. Default 10 s. */
   delayMs?: number
 }
 
@@ -49,11 +45,10 @@ interface SeenRecordsState {
   flush: () => Promise<void>
 }
 
-/** Reads the data of a stored row; anything malformed counts as empty. */
 const readSeenRecordsData = (data: unknown): UserAdminConfigDataSeenRecords => {
   const raw = (isObject(data) ? data : {}) as Partial<Record<keyof UserAdminConfigDataSeenRecords, unknown>>
   const seen: Record<string, number> = {}
-  // An empty `seen` may come back as `[]`, which is no object here.
+  // An empty `seen` may come back as `[]`.
   if (isObject(raw.seen)) {
     for (const [key, at] of Object.entries(raw.seen)) {
       if (isNumber(at) && Number.isFinite(at)) seen[key] = at
@@ -86,18 +81,18 @@ const createState = (options: {
   const own: UserAdminConfigOwn = {
     user: options.userId,
     configType: UserAdminConfigType.SeenRecords,
-    // One row for every screen size: what was seen does not depend on the layout.
+    // Always desktop: what was seen does not depend on the layout.
     layoutType: UserAdminConfigLayoutType.Desktop,
     systemResource: options.systemResource,
   }
 
   const upTo = shallowRef<LiveListingKey | null>(null)
   const seen = shallowRef<Record<string, number>>({})
-  // Nothing shows as unseen before the first successful lookup, so the list does not flash bold.
+  // Until the first lookup nothing is unseen, so the list does not flash bold.
   const lookedUp = shallowRef(false)
   const stopped = shallowRef(false)
   let enabled = () => true
-  // The newest record of the first non-empty list: the first visit's `upTo` once a lookup finds none on the server.
+  // Becomes `upTo` when the server has none (first visit).
   let firstNewest: LiveListingKey | undefined = undefined
   let mounted = 0
   let lookingUp = false
@@ -114,7 +109,6 @@ const createState = (options: {
     lookupRetry = undefined
   }
 
-  /** Union of the marks, the later time of a record wins, expired ones go; the server's `upTo` wins when set. */
   const merge = (stored: UserAdminConfigDataSeenRecords) => {
     const now = Date.now()
     const next: Record<string, number> = {}
@@ -126,7 +120,7 @@ const createState = (options: {
     if (stored.upTo !== null) upTo.value = stored.upTo
   }
 
-  // What this page holds and the row lacks or holds older: lost to a save of another device that did not know it yet.
+  // Marks lost to another device's save: missing in the row, or older there.
   const rowLacks = (stored: UserAdminConfigDataSeenRecords) =>
     (upTo.value !== null && stored.upTo === null) ||
     Object.entries(seen.value).some(([key, at]) => {
@@ -134,7 +128,6 @@ const createState = (options: {
       return storedAt === undefined || storedAt < at
     })
 
-  /** After every successful lookup, also a write's. */
   const applyLookup = (row: UserAdminConfig | null, inWrite: boolean) => {
     const stored = readSeenRecordsData(row?.data)
     merge(stored)
@@ -149,7 +142,7 @@ const createState = (options: {
     }
     // A write saves what it merged itself.
     if (inWrite) return
-    // Also while a write waits or runs: one already on its way carries what it merged before this lookup.
+    // Also while a write is pending: it carries only what it merged before this lookup.
     if (firstVisit || rowLacks(stored)) writer.schedule()
   }
 
@@ -165,7 +158,7 @@ const createState = (options: {
         return
       }
       if (lookedUp.value) return
-      // Without a first lookup nothing shows as unseen, so it is tried again, on the writer's backoff.
+      // Retried only until the first lookup succeeds: without it nothing shows as unseen.
       lookupFailures += 1
       clearTimeout(lookupRetry)
       lookupRetry = setTimeout(() => {
@@ -207,7 +200,7 @@ const createState = (options: {
     // Merged, never assigned: a mark made while the write ran stays.
     const written = readSeenRecordsData(saved.data)
     merge(written)
-    // A lookup during the write may have brought marks of another device this write did not carry.
+    // A lookup during the write may have brought marks this write did not carry.
     if (rowLacks(written)) writer.schedule()
   }
 
@@ -215,7 +208,7 @@ const createState = (options: {
     delayMs: options.delayMs,
     lock: `anzu-uac:${options.system}:${options.userId}:seenRecords:${options.systemResource}`,
     write,
-    // No alert: the api layer reports what failed unexpectedly, and a seen record is not worth interrupting for.
+    // No onError: the api layer logs failures, and a seen mark is not worth an alert.
     onForbidden: stop,
   })
 
@@ -224,7 +217,7 @@ const createState = (options: {
       enabled = value
     },
     isUnseen: (key) => {
-      // Before the first list sets the first visit, everything shown counts as seen.
+      // Nothing is unseen until the first visit is known.
       if (!lookedUp.value || stopped.value || upTo.value === null) return false
       if (compareLiveListingKeys(key, upTo.value) <= 0) return false
       const at = seen.value[String(key)]
@@ -241,7 +234,7 @@ const createState = (options: {
     initialize: (newest) => {
       if (!active() || upTo.value !== null || firstNewest !== undefined) return
       firstNewest = newest
-      // Otherwise the first successful lookup applies it, unless the server has an `upTo`.
+      // The first lookup applies it, unless the server has an `upTo`.
       if (!lookedUp.value) return
       upTo.value = newest
       writer.schedule()
@@ -264,13 +257,12 @@ const createState = (options: {
 const states = new Map<string, SeenRecordsState>()
 let listening = false
 
-// Once per page, outside any component: a list closed just before the tab is hidden still gets its marks saved.
+// Outside any component: a list closed just before the tab is hidden still gets its marks saved.
 const listen = () => {
   if (listening || typeof document === 'undefined') return
   listening = true
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      // Best effort: a tab being closed may not finish the requests.
       states.forEach((state) => void state.flush())
       return
     }
@@ -279,20 +271,14 @@ const listen = () => {
   window.addEventListener('focus', () => states.forEach((state) => state.requestLookup()))
 }
 
-/** For tests: forgets every state, so the next call starts as another page would. States handed out keep working. */
+/** For tests: the next call starts as on a new page. */
 export const resetSeenRecords = (): void => {
   states.clear()
 }
 
 /**
- * The records of a list the user has not seen yet, kept in the user's admin config row on the server, so they follow
- * the user to other tabs and devices. On the first visit the first non-empty list counts as seen, so only what comes
- * later stands out.
- *
- * One state per system, user and resource, for the page's lifetime. Called in a component, the list counts as shown
- * until its scope ends: the row is looked up when a list is shown and, while one is, when the user comes back to the
- * tab, at most once a minute. Marks are written `delayMs` after the first unsaved one, by one tab of the browser at
- * a time, and when the tab is hidden.
+ * Kept in the user's admin config row, so it follows the user to other devices. On the first visit the first
+ * non-empty list counts as seen. The row is looked up only while a component using it is mounted.
  */
 export function useSeenRecords<T>(options: UseSeenRecordsOptions<T>) {
   const isEnabled = () => options.userId > 0 && toValue(options.enabled ?? true)
@@ -321,17 +307,15 @@ export function useSeenRecords<T>(options: UseSeenRecordsOptions<T>) {
       return newest === null || compareLiveListingKeys(key, newest) > 0 ? key : newest
     }, null)
 
-  /** Newer than the first visit and not seen within the TTL. */
   const isUnseen = (item: T) => isEnabled() && current.isUnseen(options.key(item))
 
-  /** Records the record as seen now, also one seen before, and schedules the write. */
   const markSeen = (item: T | readonly T[]) => {
     if (!isEnabled()) return
     const items = (Array.isArray(item) ? item : [item]) as readonly T[]
     current.markSeen(items.map((one) => options.key(one)))
   }
 
-  /** Called with every full load of the list; the first non-empty one is the first visit, all of it seen. */
+  /** Call with every full load of the list; the first non-empty one sets the first visit. */
   const initialize = (items: readonly T[]) => {
     if (!isEnabled()) return
     const newest = newestKey(items)

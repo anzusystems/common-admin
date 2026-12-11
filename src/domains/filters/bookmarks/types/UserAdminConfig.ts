@@ -47,10 +47,9 @@ export type UserAdminConfigDataPinnedWidgets<TVariant extends string = string> =
   position: number
 }>
 
-/** The records of one list the user has seen, kept by `useSeenRecords`. */
 export interface UserAdminConfigDataSeenRecords {
-  /** Everything up to this key counts as seen: the newest record of the first list the user saw. */
+  /** Everything up to this key counts as seen. */
   upTo: LiveListingKey | null
-  /** Records seen since, by key, with the time they were seen in ms. A stored `[]` is read as empty. */
+  /** Key → time seen, in ms. */
   seen: Record<string, number>
 }
