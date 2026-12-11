@@ -1,11 +1,33 @@
 import type { AxiosInstance } from 'axios'
 import { useApiFetchList } from '@/domains/api/composables/useApiFetchList'
+import { usePagination } from '@/domains/api/composables/pagination'
+import { SortOrder } from '@/domains/api/types/SortOrder'
 import type { IntegerId } from '@/shared/types/common'
-import type { UserAdminConfig } from '@/domains/filters/bookmarks/types/UserAdminConfig'
+import type {
+  UserAdminConfig,
+  UserAdminConfigLayoutTypeType,
+  UserAdminConfigTypeType,
+} from '@/domains/filters/bookmarks/types/UserAdminConfig'
+import { useUserAdminConfigInnerFilter } from '@/domains/filters/bookmarks/filter/UserAdminConfigFilter'
 import { useApiCommand, useApiRequest } from '@/domains/api/composables/useApiRequest'
 
 export const END_POINT = '/adm/v1/user-admin-config'
 const ENTITY = 'userAdminConfig'
+const OWN_PAGE_SIZE = 20
+
+/** The user's own row is the one without a `customName`. */
+export interface UserAdminConfigOwn {
+  user: IntegerId
+  configType: UserAdminConfigTypeType
+  layoutType: UserAdminConfigLayoutTypeType
+  systemResource: string
+}
+
+export interface FetchOwnUserAdminConfigParams {
+  signal?: AbortSignal
+  /** `false`: a failure is thrown but not logged. */
+  report?: boolean
+}
 
 export function useUserAdminConfigApi(
   client: () => AxiosInstance,
@@ -14,7 +36,37 @@ export function useUserAdminConfigApi(
   endPoint: string = END_POINT
 ) {
   const useFetchUserAdminConfigList = () =>
-    useApiFetchList<UserAdminConfig>({ client, system, entity, urlTemplate: END_POINT })
+    useApiFetchList<UserAdminConfig>({ client, system, entity, urlTemplate: endPoint })
+
+  /** The empty `customName` is picked here: the query builder drops an empty filter, so named rows come back too. */
+  const fetchOwnUserAdminConfig = async <TData = UserAdminConfig['data']>(
+    own: UserAdminConfigOwn,
+    params: FetchOwnUserAdminConfigParams = {}
+  ): Promise<UserAdminConfig<TData> | null> => {
+    const { execute } = useApiFetchList<UserAdminConfig>({ client, system, entity, urlTemplate: endPoint })
+    const { pagination, incrementPage } = usePagination('id', SortOrder.Asc, { rowsPerPage: OWN_PAGE_SIZE })
+    const { filterData, filterConfig } = useUserAdminConfigInnerFilter(system, entity)
+    filterData.user = own.user
+    filterData.configType = own.configType
+    filterData.layoutType = own.layoutType
+    filterData.systemResource = own.systemResource
+
+    for (;;) {
+      const items = await execute(pagination, filterData, filterConfig, params)
+      // All checked again: a backend ignoring a filter would hand over a row of another kind to overwrite.
+      const found = items.find(
+        (item) =>
+          (item.customName ?? '') === '' &&
+          item.user === own.user &&
+          item.configType === own.configType &&
+          item.layoutType === own.layoutType &&
+          item.systemResource === own.systemResource
+      )
+      if (found) return found as UserAdminConfig<TData>
+      if (items.length < OWN_PAGE_SIZE || pagination.value.hasNextPage === false) return null
+      incrementPage()
+    }
+  }
 
   const fetchUserAdminConfig = (id: IntegerId) => {
     const { execute } = useApiRequest<UserAdminConfig>({
@@ -61,6 +113,7 @@ export function useUserAdminConfigApi(
 
   return {
     useFetchUserAdminConfigList,
+    fetchOwnUserAdminConfig,
     fetchUserAdminConfig,
     createUserAdminConfig,
     updateUserAdminConfig,
