@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module'
-import { resolve, sep } from 'node:path'
 import { commonAdminSourcemaps } from './sourcemaps.mjs'
 
 /**
@@ -39,12 +38,6 @@ export function anzuSentry({ project, org = 'petitpress', release, sourcemaps, .
   }
 
   const sentryVitePlugin = loadSentryVitePlugin()
-  // The upload runs in the output directory, but a relative glob matches
-  // against the working directory. Derive it from the resolved `build.outDir`.
-  let resolveOutDir
-  const filesToDeleteAfterUpload = new Promise((resolveGlob) => {
-    resolveOutDir = (outDir) => resolveGlob(`${outDir.split(sep).join('/')}/**/*.js.map`)
-  })
 
   return [
     commonAdminSourcemaps(),
@@ -53,9 +46,6 @@ export function anzuSentry({ project, org = 'petitpress', release, sourcemaps, .
       apply: 'build',
       config() {
         return { build: { sourcemap: 'hidden' } }
-      },
-      configResolved(config) {
-        resolveOutDir(resolve(config.root, config.build.outDir))
       },
     },
     ...sentryVitePlugin({
@@ -69,7 +59,8 @@ export function anzuSentry({ project, org = 'petitpress', release, sourcemaps, .
       },
       ...overrides,
       release: { name: env.GITVAR_SHORTVERSION, ...release },
-      sourcemaps: { filesToDeleteAfterUpload, ...sourcemaps },
+      // `true` removes also the maps the admin turned on, and also when the upload did not run.
+      sourcemaps: { delete: true, ...sourcemaps },
     }),
   ]
 }
