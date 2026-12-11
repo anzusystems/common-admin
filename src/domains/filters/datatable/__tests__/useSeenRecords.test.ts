@@ -10,7 +10,7 @@ import {
 import type { UserAdminConfig, UserAdminConfigDataSeenRecords } from '@/domains/filters/bookmarks/types/UserAdminConfig'
 import { defaultApiErrorLogger, setApiErrorLogger } from '@/domains/api/utils/apiErrors'
 
-type Item = { id: number }
+type Item = { id: number; createdAt?: string }
 
 const USER = 7
 const RESOURCE = 'contentHub_externalContent'
@@ -472,6 +472,66 @@ describe('useSeenRecords', () => {
     vi.setSystemTime(Date.now() + 6 * DAY)
     expect(seen.isUnseen({ id: 6 })).toBe(true)
     expect(seen.isUnseen({ id: 7 })).toBe(false)
+  })
+
+  it('with a time, shows no record older than the TTL as unseen, so a seen one stays seen when its mark expires', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList({ time: (item) => item.createdAt })
+    await settle()
+    const now = Date.now()
+    const recent = { id: 5, createdAt: new Date(now - DAY).toISOString() }
+    expect(seen.isUnseen(recent)).toBe(true)
+    expect(seen.isUnseen({ id: 6, createdAt: '2026-12-03T09:59:59.000000Z' })).toBe(false)
+    seen.markSeen(recent)
+    vi.setSystemTime(now + 7 * DAY)
+    expect(seen.isUnseen(recent)).toBe(false)
+    expect(seen.isUnseen({ id: 7, createdAt: new Date(now + 6 * DAY).toISOString() })).toBe(true)
+  })
+
+  it('with a time, keeps a record seen while the browser clock is behind the server seen when its mark expires', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList({ time: (item) => item.createdAt })
+    await settle()
+    const now = Date.now()
+    const arrived = { id: 5, createdAt: new Date(now + 2 * MINUTE).toISOString() }
+    seen.markSeen(arrived)
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.stored()?.seen[5]).toBe(now + 2 * MINUTE)
+    vi.setSystemTime(now + 7 * DAY + SECOND)
+    expect(seen.isUnseen(arrived)).toBe(false)
+  })
+
+  it('with a time, ages records by the TTL of the shared state, by which its marks expire', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    mountList({ ttlDays: 3 })
+    const { seen } = mountList({ time: (item) => item.createdAt })
+    await settle()
+    const now = Date.now()
+    const recent = { id: 5, createdAt: new Date(now).toISOString() }
+    seen.markSeen(recent)
+    vi.setSystemTime(now + 4 * DAY)
+    expect(seen.isUnseen(recent)).toBe(false)
+  })
+
+  it('with a time, counts a record exactly the TTL old as seen, also given in epoch ms', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList({ time: (item) => item.createdAt })
+    const inMs = mountList({ time: (item) => (item.createdAt === undefined ? undefined : Date.parse(item.createdAt)) })
+    await settle()
+    const edge = { id: 5, createdAt: new Date(Date.now() - 7 * DAY).toISOString() }
+    const younger = { id: 6, createdAt: new Date(Date.now() - 7 * DAY + 1).toISOString() }
+    expect(seen.isUnseen(edge)).toBe(false)
+    expect(seen.isUnseen(younger)).toBe(true)
+    expect(inMs.seen.isUnseen(edge)).toBe(false)
+    expect(inMs.seen.isUnseen(younger)).toBe(true)
+  })
+
+  it('with a time that is missing or does not parse, goes by the mark only', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList({ time: (item) => item.createdAt })
+    await settle()
+    expect(seen.isUnseen({ id: 5 })).toBe(true)
+    expect(seen.isUnseen({ id: 6, createdAt: 'not a date' })).toBe(true)
   })
 
   it('reads an empty seen stored as [] as empty, and skips a write that changes nothing', async () => {
