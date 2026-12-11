@@ -776,6 +776,7 @@ import {
   type UserAdminConfig,
   type UserAdminConfigDataFilterBookmark,
   type UserAdminConfigDataPinnedWidgets,
+  type UserAdminConfigDataSeenRecords,
   UserAdminConfigLayoutType,
   type UserAdminConfigLayoutTypeType,
   UserAdminConfigType,
@@ -1566,6 +1567,7 @@ export {
   type UserAdminConfigLayoutTypeType,
   type UserAdminConfigDataFilterBookmark,
   type UserAdminConfigDataPinnedWidgets,
+  type UserAdminConfigDataSeenRecords,
   useUserAdminConfigFactory,
   ALogListView,
   ALogDetailView,
@@ -1718,6 +1720,15 @@ export {
 export type { BrowserTitleFavicon, BrowserTitleOptions } from '@/domains/system/composables/browserTitle'
 export { useSeenRecords } from '@/domains/filters/datatable/composables/useSeenRecords'
 export type { UseSeenRecordsOptions } from '@/domains/filters/datatable/composables/useSeenRecords'
+export { useUserAdminConfigWriter } from '@/domains/filters/bookmarks/composables/useUserAdminConfigWriter'
+export type {
+  UserAdminConfigWriter,
+  UseUserAdminConfigWriterOptions,
+} from '@/domains/filters/bookmarks/composables/useUserAdminConfigWriter'
+export type {
+  FetchOwnUserAdminConfigParams,
+  UserAdminConfigOwn,
+} from '@/domains/filters/bookmarks/api/userAdminConfigApi'
 export { useDatatableSidePanel } from '@/domains/filters/datatable/composables/useDatatableSidePanel'
 export type {
   DatatableSidePanelWidth,
