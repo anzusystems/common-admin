@@ -60,10 +60,10 @@ describe('anzuSentry', () => {
     expect(() => anzuSentry(options)).toThrow(new RegExp(`${name} is empty`))
   })
 
-  it('emits hidden maps and deletes them from the resolved outDir after the upload step', async () => {
+  it('emits hidden maps and removes them from a custom outDir, also without the upload', async () => {
     enableSentry()
     const outDir = await fixture.buildApp(
-      anzuSentry({ project: 'anzu-admin-test', ...offline, sourcemaps: { disable: 'disable-upload' } }),
+      anzuSentry({ project: 'anzu-admin-test', ...offline, sourcemaps: { upload: false } }),
       { outDir: 'custom-out', sourcemap: false }
     )
     const files = listFiles(outDir)
