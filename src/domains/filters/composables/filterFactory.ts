@@ -1,4 +1,4 @@
-import { getCurrentInstance, onMounted, provide, reactive, type Ref, toRaw } from 'vue'
+import { getCurrentInstance, onBeforeUnmount, onMounted, provide, reactive, type Ref, toRaw } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { datatablePageKey, useDatatablePageStore } from '@/domains/system/store/datatablePageStore'
 import {
@@ -366,6 +366,19 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
     provide(DatatablePageStoreKey, pageStoreKey)
     provide(DatatablePageInViewKey, (pagination) => storePageInView(pagination))
   }
+  // A filter link pasted into this list's tab changes only the hash. The list's own writes use `replaceState`, which
+  // fires no `hashchange`. A fragment without the end marker and another path (Back to another list) are left alone.
+  let reloadOnHashChange: (() => void) | undefined
+  let listPath: string | undefined
+  const onHashChange = () => {
+    if (window.location.pathname !== listPath || isNull(parseLocationHash())) return
+    filterConfig.touched = false
+    reloadOnHashChange?.()
+  }
+  if (options.populateUrlParams !== false && getCurrentInstance()) {
+    window.addEventListener('hashchange', onHashChange)
+    onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange))
+  }
   const { consumeStoredPage, getStoredRowsPerPage, getStoredView, setStoredPage } = useDatatablePageStore()
   // The filter and sort a page is shown in. Stored on load, submit and reset, which every change of them goes through.
   const viewOf = (sortBy: DatatableSortBy) => encodeFilterHash(getFilterDataForStoring(), sortBy)
@@ -645,6 +658,8 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
   }
 
   const loadStoredFilters = (pagination: Ref<Pagination>, callback?: AnyFn) => {
+    reloadOnHashChange = () => loadStoredFilters(pagination, callback)
+    listPath = window.location.pathname
     if (!listDefaultSort.has(pagination)) listDefaultSort.set(pagination, cloneDeep(pagination.value.sortBy))
     if (!listDefaultRowsPerPage.has(pagination)) listDefaultRowsPerPage.set(pagination, pagination.value.rowsPerPage)
     let source: 'hash' | 'localStorage' = 'hash'

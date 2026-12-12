@@ -161,6 +161,21 @@ describe('createRefreshRequestInterceptor', () => {
     expect(error).not.toBeInstanceOf(AuthUnavailableError)
   })
 
+  // #88055 B-8: Firefox aborts the refresh too when the page is reloaded.
+  it('cancels the requests that waited on a refresh the browser stopped', async () => {
+    const stopped = () => {
+      const error = new AxiosError('Request aborted', AxiosError.ECONNABORTED)
+      return Object.assign(new Error('wrapped'), { cause: error })
+    }
+    const { request, logout } = setup(async () => Promise.reject(stopped()))
+
+    const error = await request().catch((e: unknown) => e)
+
+    expect(axios.isCancel(error)).toBe(true)
+    expect(error).not.toBeInstanceOf(AuthUnavailableError)
+    expect(logout).not.toHaveBeenCalled()
+  })
+
   it('logs out once for requests that waited on the same refused refresh', async () => {
     const { request, logout } = setup(async () => Promise.reject(failing(401)))
     const results = await Promise.allSettled([request(), request(), request()])

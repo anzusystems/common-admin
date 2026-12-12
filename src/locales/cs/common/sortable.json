@@ -65,7 +65,8 @@
   "noPendingChanges": "Žádné nepotvrzené změny",
   "error": {
     "maxDeepExceed": "Nemožnost přesunu. Nová hloubka překročí maximální hloubku.",
-    "unableToAdd": "Nelze přidat položku."
+    "unableToAdd": "Nelze přidat položku.",
+    "applyFailed": "Pořadí se nepodařilo uložit."
   },
   "moreOptions": "Další možnosti",
   "addNewAfter": "Přidat novou položku za tuto"

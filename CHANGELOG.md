@@ -2,6 +2,7 @@
 
 Changes are tracked from 2.0.0 on, one file per release in [`doc/changelog/`](doc/changelog/); releases follow [Semantic Versioning with a few edge cases](README.md#versioning).
 
+- [2.4.1](doc/changelog/2.4.1.md) — 2026-12-12
 - [2.4.0](doc/changelog/2.4.0.md) — 2026-12-11
 - [2.3.0](doc/changelog/2.3.0.md) — 2026-12-11
 - [2.2.0](doc/changelog/2.2.0.md) — 2026-12-11

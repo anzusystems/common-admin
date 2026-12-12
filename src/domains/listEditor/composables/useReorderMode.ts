@@ -1,5 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { ListEditorKey } from '@/domains/listEditor/types/listEditorTypes'
+import { isAnzuError } from '@/shared/error/AnzuError'
 
 // Registry that lets embedded inner editors push their reorder pending-count
 // up to the nearest non-embedded outer editor. The outer's reorder toolbar
@@ -139,6 +141,7 @@ export interface UseReorderModeApi {
  * takes them as refs so it can still drive the state machine.
  */
 export function useReorderMode<T>(options: UseReorderModeOptions<T>): UseReorderModeApi {
+  const { t } = useI18n()
   const applying = ref(false)
   const applyError = ref<string | null>(null)
 
@@ -188,7 +191,12 @@ export function useReorderMode<T>(options: UseReorderModeOptions<T>): UseReorder
         await options.onReorderApply(payload)
       } catch (err) {
         applying.value = false
-        applyError.value = err instanceof Error ? err.message : String(err)
+        // An Anzu error carries the library's English message, and the admin's own alert says what failed.
+        applyError.value = isAnzuError(err)
+          ? t('common.sortable.error.applyFailed')
+          : err instanceof Error
+            ? err.message
+            : String(err)
         options.emit.reorderApplyError(err)
         return
       }

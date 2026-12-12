@@ -65,7 +65,8 @@
   "noPendingChanges": "Žiadne nepotvrdené zmeny",
   "error": {
     "maxDeepExceed": "Nie je možné presunúť. Nová hĺbka prekročí maximálnu hĺbku.",
-    "unableToAdd": "Nie je možné pridať položku."
+    "unableToAdd": "Nie je možné pridať položku.",
+    "applyFailed": "Poradie sa nepodarilo uložiť."
   },
   "moreOptions": "Ďalšie možnosti",
   "addNewAfter": "Pridať novú položku za túto"
