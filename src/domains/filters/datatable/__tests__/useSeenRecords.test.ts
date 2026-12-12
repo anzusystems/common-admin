@@ -171,6 +171,19 @@ const show = (state: DocumentVisibilityState) => {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 const focus = () => window.dispatchEvent(new Event('focus'))
+const JOURNAL = `anzu-seenRecords:cms:${USER}:${RESOURCE}`
+const journaled = () => Object.keys(JSON.parse(localStorage.getItem(JOURNAL) ?? '{}')).sort()
+// The page dies: its timers stop, its lock is released, the next page starts with an empty module state.
+const closePage = () => {
+  scopes.splice(0).forEach((scope) => scope.stop())
+  // Clearing the timers also puts the fake clock back to the real time, which would expire the journaled marks.
+  const now = Date.now()
+  vi.clearAllTimers()
+  vi.setSystemTime(now)
+  locks = createLocks()
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: locks })
+  resetSeenRecords()
+}
 const seenKeys = (data: UserAdminConfigDataSeenRecords | undefined) => Object.keys(data?.seen ?? {}).sort()
 
 beforeEach(() => {
@@ -180,6 +193,8 @@ beforeEach(() => {
   server = createServer()
   locks = createLocks()
   Object.defineProperty(navigator, 'locks', { configurable: true, value: locks })
+  // The tests run in a real browser, where the journal of one test would reach the next.
+  localStorage.clear()
   resetSeenRecords()
 })
 
@@ -190,6 +205,7 @@ afterEach(() => {
   vi.useRealTimers()
   setApiErrorLogger(defaultApiErrorLogger)
   delete (navigator as { locks?: unknown }).locks
+  localStorage.clear()
 })
 
 describe('useSeenRecords', () => {
@@ -593,5 +609,109 @@ describe('useSeenRecords', () => {
     await vi.advanceTimersByTimeAsync(MINUTE)
     expect(server.get).not.toHaveBeenCalled()
     expect(server.request).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSeenRecords journal of the browser', () => {
+  it('writes on the next page the marks of a tab closed before its write', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const first = mountList()
+    await settle()
+    first.seen.markSeen({ id: 5 })
+    // The write on hidden never gets its row: the tab is gone.
+    server.holdNext('GET')
+    show('hidden')
+    await settle()
+    closePage()
+
+    show('visible')
+    const next = mountList()
+    await settle()
+    expect(next.seen.isUnseen({ id: 5 })).toBe(false)
+    expect(next.seen.isUnseen({ id: 6 })).toBe(true)
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(server.request).toHaveBeenCalledTimes(1)
+    expect(seenKeys(server.stored())).toEqual(['5'])
+  })
+
+  it('keeps the marks another tab left when this tab journals and writes its own', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const open = mountList()
+    await settle()
+    // Another tab marked 20 and was closed before its write.
+    localStorage.setItem(JOURNAL, JSON.stringify({ 20: Date.now() }))
+    open.seen.markSeen({ id: 10 })
+    expect(journaled()).toEqual(['10', '20'])
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(seenKeys(server.stored())).toEqual(['10'])
+    expect(journaled()).toEqual(['10', '20'])
+    closePage()
+
+    const next = mountList()
+    await settle()
+    expect(next.seen.isUnseen({ id: 20 })).toBe(false)
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(seenKeys(server.stored())).toEqual(['10', '20'])
+  })
+
+  it('ignores a journal it cannot read, values that are no times and marks past the TTL', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    localStorage.setItem(JOURNAL, '{not json')
+    const first = mountList()
+    await settle()
+    expect(first.seen.isUnseen({ id: 5 })).toBe(true)
+    closePage()
+
+    localStorage.setItem(JOURNAL, JSON.stringify({ 5: 'x', 6: Date.now() - 8 * DAY, 7: Date.now() - DAY }))
+    const next = mountList()
+    await settle()
+    expect(next.seen.isUnseen({ id: 5 })).toBe(true)
+    expect(next.seen.isUnseen({ id: 6 })).toBe(true)
+    expect(next.seen.isUnseen({ id: 7 })).toBe(false)
+    next.seen.markSeen({ id: 8 })
+    expect(journaled()).toEqual(['7', '8'])
+  })
+
+  it('writes nothing for a journal whose marks the row has, and journals nothing while disabled', async () => {
+    const at = Date.now()
+    server.seed({ upTo: 1, seen: { 5: at } })
+    localStorage.setItem(JOURNAL, JSON.stringify({ 5: at }))
+    mountList()
+    await settle()
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(server.get).toHaveBeenCalledTimes(1)
+    expect(server.request).not.toHaveBeenCalled()
+    closePage()
+
+    localStorage.clear()
+    const disabled = mountList({ enabled: ref(false) })
+    disabled.seen.markSeen({ id: 6 })
+    expect(localStorage.getItem(JOURNAL)).toBeNull()
+  })
+
+  it('drops its journal on a 403 and journals nothing after it', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList()
+    await settle()
+    seen.markSeen({ id: 4 })
+    expect(journaled()).toEqual(['4'])
+    server.request.mockRejectedValueOnce(httpError(403))
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(localStorage.getItem(JOURNAL)).toBeNull()
+    seen.markSeen({ id: 6 })
+    expect(localStorage.getItem(JOURNAL)).toBeNull()
+  })
+
+  it('still marks and writes when the storage refuses the journal', async () => {
+    server.seed({ upTo: 1, seen: {} })
+    const { seen } = mountList()
+    await settle()
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect(() => seen.markSeen({ id: 5 })).not.toThrow()
+    expect(seen.isUnseen({ id: 5 })).toBe(false)
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(seenKeys(server.stored())).toEqual(['5'])
   })
 })

@@ -106,10 +106,38 @@ const createState = (options: {
   const active = () => !stopped.value && enabled()
   const fresh = (at: number, now: number) => now - at < options.ttlMs
 
+  // What this browser marked: a tab closed before its write leaves its marks to the next page. Expired marks are
+  // ignored when read and dropped by the next mark.
+  const journalKey = `anzu-seenRecords:${options.system}:${options.userId}:${options.systemResource}`
+  const readJournal = (): Record<string, number> => {
+    try {
+      return readSeenRecordsData({ seen: JSON.parse(localStorage.getItem(journalKey) ?? 'null') }).seen
+    } catch {
+      return {}
+    }
+  }
+  // Read, merged, written: another tab's marks stay. Never cleared, so a write cannot drop a closed tab's marks.
+  const journal = (marks: Array<{ key: LiveListingKey; at: number }>) => {
+    try {
+      const now = Date.now()
+      const next = Object.fromEntries(Object.entries(readJournal()).filter(([, at]) => fresh(at, now)))
+      for (const { key, at } of marks) next[String(key)] = Math.max(next[String(key)] ?? at, at)
+      localStorage.setItem(journalKey, JSON.stringify(next))
+    } catch {
+      // Blocked or full storage: a closed tab loses its last marks, as before.
+    }
+  }
+
   const stop = () => {
     stopped.value = true
     clearTimeout(lookupRetry)
     lookupRetry = undefined
+    // Refused marks: kept, every next page would send them again to be refused.
+    try {
+      localStorage.removeItem(journalKey)
+    } catch {
+      // Blocked storage holds no journal.
+    }
   }
 
   const merge = (stored: UserAdminConfigDataSeenRecords) => {
@@ -215,6 +243,9 @@ const createState = (options: {
     onForbidden: stop,
   })
 
+  // Without `upTo`: the first visit is decided as without a journal. The first lookup writes the marks its row lacks.
+  merge({ upTo: null, seen: readJournal() })
+
   return {
     ttlMs: options.ttlMs,
     setEnabled: (value) => {
@@ -233,6 +264,7 @@ const createState = (options: {
       for (const { key, at } of marks) next[String(key)] = Math.max(next[String(key)] ?? at, at)
       seen.value = next
       writer.schedule()
+      journal(marks)
     },
     initialize: (newest) => {
       if (!active() || upTo.value !== null || firstNewest !== undefined) return
@@ -281,7 +313,8 @@ export const resetSeenRecords = (): void => {
 
 /**
  * Kept in the user's admin config row, so it follows the user to other devices. On the first visit the first
- * non-empty list counts as seen. The row is looked up only while a component using it is mounted.
+ * non-empty list counts as seen. Every mark is also kept in the browser's localStorage, so the next page writes
+ * the marks of a tab closed before its write. The row is looked up only while a component using it is mounted.
  */
 export function useSeenRecords<T>(options: UseSeenRecordsOptions<T>) {
   const isEnabled = () => options.userId > 0 && toValue(options.enabled ?? true)
