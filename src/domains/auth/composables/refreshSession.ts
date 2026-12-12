@@ -1,6 +1,11 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
 import { isDefined, isNull } from '@/shared/utils/common'
 import { skipUrlPrefixes } from '@/domains/api/composables/defineApiClient'
+import {
+  AnzuApiCancelledError,
+  axiosErrorIsAbortedByBrowser,
+  axiosErrorIsCancelled,
+} from '@/shared/error/AnzuApiCancelledError'
 import { AuthUnavailableError } from '@/shared/error/AuthUnavailableError'
 import { isInCauseChain } from '@/shared/error/isInCauseChain'
 import { SessionExpiredError } from '@/shared/error/SessionExpiredError'
@@ -90,6 +95,9 @@ export function createRefreshSession(options: {
   }
 }
 
+const stoppedRequest = (value: unknown) =>
+  value instanceof AnzuApiCancelledError || axiosErrorIsCancelled(value) || axiosErrorIsAbortedByBrowser(value)
+
 /**
  * Request interceptor that refreshes an expired JWT before a request goes out. Its `runWhen` skips the auth endpoints.
  * Concurrent requests share one refresh (`refreshSession`). A request is rejected with
@@ -135,7 +143,11 @@ export function createRefreshRequestInterceptor(options: {
       // Aborted while waiting (its page is gone): treat as cancelled, not as a failure to show on the new page.
       // Axios checks the signal only after the interceptors finish.
       if (requestConfig.signal?.aborted) throw new axios.CanceledError()
-      if (result.type === 'auth-unavailable') throw new AuthUnavailableError(result.error)
+      if (result.type === 'auth-unavailable') {
+        // The browser stopped the refresh on reload: cancelled, not an auth outage to report.
+        if (isInCauseChain(result.error, stoppedRequest)) throw new axios.CanceledError()
+        throw new AuthUnavailableError(result.error)
+      }
     }
     return requestConfig
   }

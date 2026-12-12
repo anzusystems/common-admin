@@ -1,6 +1,10 @@
 import axios, { type AxiosError } from 'axios'
 import { AnzuApiAxiosError } from '@/shared/error/AnzuApiAxiosError'
-import { AnzuApiCancelledError, axiosErrorIsCancelled } from '@/shared/error/AnzuApiCancelledError'
+import {
+  AnzuApiCancelledError,
+  axiosErrorIsAbortedByBrowser,
+  axiosErrorIsCancelled,
+} from '@/shared/error/AnzuApiCancelledError'
 import {
   AnzuApiDependencyExistsError,
   axiosErrorResponseHasDependencyExistsData,
@@ -138,8 +142,8 @@ export const mapApiError = (err: unknown, context: ApiErrorContext): AnzuError =
   // Wrapping again would hide the class the caller branches on.
   if (isAnzuError(err)) return err
 
-  // Checked first because a cancelled request is not a failure. The caller stopped it.
-  if (axiosErrorIsCancelled(err)) return new AnzuApiCancelledError(error)
+  // Checked first because a cancelled request is not a failure. The caller stopped it, or the browser did on reload.
+  if (axiosErrorIsCancelled(err) || axiosErrorIsAbortedByBrowser(err)) return new AnzuApiCancelledError(error)
 
   // Use the rendered url, not `config.url`. `config.url` is relative and has no params.
   // It would become this error's `message`, unlike every other error that uses `requestedUrl`.
