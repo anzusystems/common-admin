@@ -583,6 +583,7 @@ describe('useSeenRecords', () => {
   })
 
   it('stops on a 403 of a lookup', async () => {
+    localStorage.setItem(JOURNAL, JSON.stringify({ 5: Date.now() }))
     server.get.mockRejectedValueOnce(httpError(403))
     const { seen } = mountList()
     await settle()
@@ -593,6 +594,7 @@ describe('useSeenRecords', () => {
     expect(server.get).toHaveBeenCalledTimes(1)
     expect(server.request).not.toHaveBeenCalled()
     expect(seen.isUnseen({ id: 6 })).toBe(false)
+    expect(journaled()).toEqual(['5'])
   })
 
   it('requests nothing and shows nothing as unseen while disabled, or without a user', async () => {
@@ -694,12 +696,14 @@ describe('useSeenRecords journal of the browser', () => {
     server.seed({ upTo: 1, seen: {} })
     const { seen } = mountList()
     await settle()
+    // Another tab marked 20 and was closed before its write.
+    localStorage.setItem(JOURNAL, JSON.stringify({ 20: Date.now() }))
     seen.markSeen({ id: 4 })
     server.request.mockRejectedValueOnce(httpError(403))
     await vi.advanceTimersByTimeAsync(10 * SECOND)
-    expect(journaled()).toEqual(['4'])
+    expect(journaled()).toEqual(['20', '4'])
     seen.markSeen({ id: 6 })
-    expect(journaled()).toEqual(['4'])
+    expect(journaled()).toEqual(['20', '4'])
   })
 
   it('still marks and writes when the storage refuses the journal', async () => {
