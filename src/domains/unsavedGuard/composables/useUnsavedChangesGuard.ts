@@ -1,5 +1,11 @@
-import { computed, getCurrentInstance, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocation, type RouteLocationNormalized } from 'vue-router'
+import { computed, getCurrentInstance, inject, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  routerKey,
+  type RouteLocation,
+  type RouteLocationNormalized,
+} from 'vue-router'
 import {
   provideUnsavedSectionRegistry,
   type UnsavedSectionDescriptor,
@@ -136,6 +142,8 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   // A global guard's redirect of the agreed leave is a new navigation from this still-dirty page. Each redirect
   // in it has the agreed location (or a record redirect's) as `redirectedFrom`, so it passes without a prompt.
   let agreedLeave: RouteLocation | RouteLocationNormalized | null = null
+  // From "leave" in the dialog until the navigation ends: a reload meanwhile (`checkForNewVersion`) asks no more.
+  let leaving = false
 
   const clearAcknowledgeTimer = () => {
     if (acknowledgeTimer !== null) {
@@ -180,6 +188,10 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
     clearAcknowledgeTimer()
   }
 
+  // Disposers are collected, not tied to `onBeforeUnmount`, because outside a component that hook is a silent no-op.
+  const disposers: Array<() => void> = [clearAcknowledgeTimer]
+  let stopped = false
+
   // `onBeforeRouteLeave` and `onBeforeRouteUpdate` only work inside a route component. Outside one they are no-ops.
   // A Ref option is read at event time.
   if (options.guardRoute !== false && getCurrentInstance()) {
@@ -188,10 +200,21 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
         if (!resolveBool(options.guardRoute, true) || !hasUnsavedChanges.value) return true
         if (agreedLeave !== null && to.redirectedFrom === agreedLeave) return true
         const discard = await askToLeave()
-        if (discard) agreedLeave = to.redirectedFrom ?? to
+        if (discard) {
+          agreedLeave = to.redirectedFrom ?? to
+          leaving = true
+        }
         return discard
       }
       onBeforeRouteLeave(guardLeave)
+      // A redirect runs no afterEach, so `leaving` holds through it. `inject`: no warning without a router.
+      const router = inject(routerKey, null)
+      if (router) {
+        const endLeaving = () => {
+          leaving = false
+        }
+        disposers.push(router.afterEach(endLeaving), router.onError(endLeaving))
+      }
       // A path change within the same route (another article's edit page) also drops this page's changes.
       // Admins key their view by path and remount it, including child routes under a guarded parent.
       // Any path change asks. Where the view is not keyed by path, this is one
@@ -203,13 +226,9 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
   }
 
   // Browsers ignore custom `beforeunload` messages but show a generic confirm when `returnValue` is set.
-  // Disposers are collected, not tied to `onBeforeUnmount`, because outside a component that hook is a silent no-op.
-  const disposers: Array<() => void> = [clearAcknowledgeTimer]
-  let stopped = false
-
   if (options.guardWindowUnload !== false) {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!resolveBool(options.guardWindowUnload, true) || !hasUnsavedChanges.value) return
+      if (!resolveBool(options.guardWindowUnload, true) || !hasUnsavedChanges.value || leaving) return
       e.preventDefault()
       e.returnValue = ''
     }
@@ -250,6 +269,7 @@ export function useUnsavedChangesGuard(options: UseUnsavedChangesGuardOptions): 
     if (stopped) return
     stopped = true
     agreedLeave = null
+    leaving = false
     // An open prompt would leave whoever awaits askToLeave() pending forever; "stay" is safe.
     resolvePrompt(false)
     disposers.forEach((dispose) => dispose())

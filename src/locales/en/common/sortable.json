@@ -65,7 +65,8 @@
   "noPendingChanges": "No pending changes",
   "error": {
     "maxDeepExceed": "Unable to move. New depth will exceed max depth.",
-    "unableToAdd": "Unable to add item."
+    "unableToAdd": "Unable to add item.",
+    "applyFailed": "The order could not be saved."
   },
   "moreOptions": "More options",
   "addNewAfter": "Add new item after"
