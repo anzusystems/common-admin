@@ -132,12 +132,6 @@ const createState = (options: {
     stopped.value = true
     clearTimeout(lookupRetry)
     lookupRetry = undefined
-    // Refused marks: kept, every next page would send them again to be refused.
-    try {
-      localStorage.removeItem(journalKey)
-    } catch {
-      // Blocked storage holds no journal.
-    }
   }
 
   const merge = (stored: UserAdminConfigDataSeenRecords) => {

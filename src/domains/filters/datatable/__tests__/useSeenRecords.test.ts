@@ -689,17 +689,17 @@ describe('useSeenRecords journal of the browser', () => {
     expect(localStorage.getItem(JOURNAL)).toBeNull()
   })
 
-  it('drops its journal on a 403 and journals nothing after it', async () => {
+  // Not dropped: the journal also holds the marks of other tabs, and a later page with the right writes them.
+  it('keeps its journal on a 403 and journals nothing more on that page', async () => {
     server.seed({ upTo: 1, seen: {} })
     const { seen } = mountList()
     await settle()
     seen.markSeen({ id: 4 })
-    expect(journaled()).toEqual(['4'])
     server.request.mockRejectedValueOnce(httpError(403))
     await vi.advanceTimersByTimeAsync(10 * SECOND)
-    expect(localStorage.getItem(JOURNAL)).toBeNull()
+    expect(journaled()).toEqual(['4'])
     seen.markSeen({ id: 6 })
-    expect(localStorage.getItem(JOURNAL)).toBeNull()
+    expect(journaled()).toEqual(['4'])
   })
 
   it('still marks and writes when the storage refuses the journal', async () => {
