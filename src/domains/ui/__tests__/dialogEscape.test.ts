@@ -122,4 +122,21 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
     await expect.poll(() => openDialogs().length).toBe(0)
     if (hosted) expect(open).toHaveProperty('value', false)
   })
+
+  // The next open starts the pick anew (`useSubjectSelect`), so a stray Esc would lose it (#88055).
+  it('does nothing while something is picked', async () => {
+    wrapper = mount(ASubjectSelect, {
+      attachTo: document.body,
+      props: { selectedItems: [{ id: 1 }], pagination: usePagination(null).pagination.value },
+      slots: { activator: ({ props }: { props: Record<string, unknown> }) => h('button', { class: 'pick', ...props }) },
+      global: { stubs: { ADatatablePagination: true } },
+    })
+    await wrapper.find('.pick').trigger('click')
+    await waitForDialog('.subject-select__card')
+
+    await pressEscape()
+
+    expect(openDialogs()).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([true])
+  })
 })

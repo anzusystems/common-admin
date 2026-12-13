@@ -178,6 +178,11 @@ const onConfirm = () => {
   emit('confirm', getSelectedData(props.returnType, getForceTakeOver()))
   onClose()
 }
+// The X forgets the pick and the filters. A stray Esc must not lose a pick, maybe of several pages (#88055).
+const onEscape = () => {
+  if (selectedCount.value > 0) return
+  onClose()
+}
 
 const { gridView } = useGridView()
 
@@ -296,7 +301,7 @@ defineExpose({
       v-model="modelValue"
       fullscreen
       class="subject-select"
-      @keydown.esc="onClose"
+      @keydown.esc="onEscape"
     >
       <VCard
         v-if="modelValue"

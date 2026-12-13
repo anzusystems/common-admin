@@ -8,11 +8,15 @@ import { DamAssetType } from '@/domains/dam/types/Asset'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the asset pickers does what their X does: closes them and forgets the pick. The admins make every dialog
-// persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// Esc in the asset pickers does what their X does while nothing is picked: closes them. The X forgets the pick and the
+// filters, so with something picked a stray Esc does nothing (#88055). The admins make every dialog persistent
+// (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
 useCommonVuetifyPlugins()
 
-const { reset } = vi.hoisted(() => ({ reset: vi.fn() }))
+const { reset, selectedCount } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { reset: vi.fn(), selectedCount: ref(0) }
+})
 
 vi.mock('@/domains/dam/config/composables/damConfigState', () => ({
   useDamConfigState: () => ({
@@ -31,7 +35,7 @@ vi.mock('@/domains/dam/composables/commonAdminCoreDamOptions', async (importOrig
 vi.mock('@/domains/dam/assetSelect/composables/assetSelectListActions', () => ({
   useAssetSelectActions: () => ({
     damClient: vi.fn(),
-    selectedCount: ref(0),
+    selectedCount,
     loader: ref(false),
     pagination: ref({}),
     fetchNextPage: vi.fn(),
@@ -51,13 +55,14 @@ afterEach(() => {
   wrapper = undefined
   clearOverlays()
   reset.mockClear()
+  selectedCount.value = 0
 })
 
 describe.each([
   ['the image picker', AAssetSelect, { assetType: DamAssetType.Image }],
   ['the media picker', AAssetSelectMedia, {}],
 ] as const)('Esc in %s', (_name, picker, ownProps) => {
-  it('closes it as its X does, and forgets the pick', async () => {
+  const open = async () => {
     wrapper = mount(picker as typeof AAssetSelect, {
       attachTo: document.body,
       props: { ...ownProps, selectLicences: [5], minCount: 1, maxCount: 1, skipCurrentUserCheck: true } as never,
@@ -81,11 +86,28 @@ describe.each([
     await wrapper.find('.activator').trigger('click')
     await waitForDialog('.subject-select__card')
     reset.mockClear()
+    return wrapper
+  }
+
+  it('closes it as its X does while nothing is picked', async () => {
+    const picker = await open()
 
     await pressEscape()
 
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    expect(picker.emitted('update:modelValue')?.at(-1)).toEqual([false])
     expect(reset).toHaveBeenCalledTimes(1)
     await expect.poll(() => openDialogs().length).toBe(0)
+  })
+
+  it('does nothing while something is picked, so the pick and the filters stay', async () => {
+    const picker = await open()
+    selectedCount.value = 2
+    await flushPromises()
+
+    await pressEscape()
+
+    expect(picker.emitted('update:modelValue')?.at(-1)).toEqual([true])
+    expect(reset).not.toHaveBeenCalled()
+    expect(openDialogs()).toHaveLength(1)
   })
 })

@@ -98,6 +98,11 @@ const onConfirm = () => {
   )
   onClose()
 }
+// The next open usually starts the pick anew, so a stray Esc must not close it while something is picked (#88055).
+const onEscape = () => {
+  if (selectedItemsCount.value > 0) return
+  onClose()
+}
 
 const fetchNextPage = () => {
   emit('fetchNextPage')
@@ -149,7 +154,7 @@ defineExpose({
     fullscreen
     class="subject-select"
     @update:model-value="emit('update:modelValue', $event)"
-    @keydown.esc="onClose"
+    @keydown.esc="onEscape"
   >
     <VCard
       v-if="dialog"
