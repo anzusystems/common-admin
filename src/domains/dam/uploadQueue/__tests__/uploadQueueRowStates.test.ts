@@ -146,6 +146,21 @@ describe('a row of the upload queue that has not failed', () => {
     expect(buttons()).toEqual({ cancel: false, refresh: true, remove: false })
   })
 
+  // The DAM still finishes a file it processes, so a remove is offered only once processing has taken long (#88055).
+  it('that was sent long and now waits for the server: it waits again before it offers a remove', async () => {
+    const item = await mountRow(UploadQueueItemStatus.Uploading)
+    await waits.elapse()
+    item.finishSent = true
+    await flushPromises()
+
+    item.status = UploadQueueItemStatus.Processing
+    await flushPromises()
+
+    expect(buttons()).toEqual({ cancel: false, refresh: false, remove: false })
+    expect(await waits.elapse()).toBe(true)
+    expect(buttons()).toEqual({ cancel: false, refresh: true, remove: true })
+  })
+
   it('tells its queue which row to cancel: its position, the row itself and the queue', async () => {
     const item = await mountRow(UploadQueueItemStatus.Uploading)
 

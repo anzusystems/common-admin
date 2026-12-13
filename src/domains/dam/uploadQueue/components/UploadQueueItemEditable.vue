@@ -270,6 +270,8 @@ watch(
   async (newValue) => {
     if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {
       clearTimeout(refreshTimer.value)
+      // Processing waits anew: a long upload does not make its remove due, as the DAM still finishes the file (#88055).
+      refreshDue.value = false
       refreshTimer.value = setTimeout(() => {
         if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {
           refreshDue.value = true
