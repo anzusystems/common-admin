@@ -77,6 +77,8 @@ const queueProcessedCount = computed(() => {
 const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
+// The DAM finishes these files whatever a stop does (#88055).
+const someProcessing = computed(() => items.value.some((item) => item.status === UploadQueueItemStatus.Processing))
 
 const isFinished = computed(() => {
   return queueTotalCount.value === queueProcessedCount.value
@@ -414,6 +416,7 @@ const showDetail = async (id: DocId) => {
                 data-cy="button-close"
                 :button-size="36"
                 :is-uploading="isUploading"
+                :processing="someProcessing"
                 @confirm="onStopConfirm"
               />
             </div>

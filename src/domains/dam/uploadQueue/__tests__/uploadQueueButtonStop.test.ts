@@ -69,6 +69,28 @@ describe('the button that closes an upload dialog', () => {
     expect(wrapper!.find('[data-cy="button-stop"]').attributes('aria-label')).toBe('Close')
   })
 
+  // #88055: the DAM finishes such a file whatever the stop does.
+  it('says in its question that the DAM still finishes what it already processes, only when the dialog says so', async () => {
+    await mountButton(true)
+    await wrapper!.find('[data-cy="button-stop"]').trigger('click')
+    await flushPromises()
+    expect(question()!.querySelector('[data-cy="stop-processing-note"]')).toBeNull()
+
+    await wrapper!.setProps({ processing: true })
+
+    expect(question()!.querySelector('[data-cy="stop-processing-note"]')!.textContent?.trim()).toBe(
+      damText('upload.stopConfirmProcessing')
+    )
+  })
+
+  it.each([
+    ['sk', 'Súbory, ktoré sa už spracovávajú, DAM dokončí aj tak.'],
+    ['en', 'Files that are already processing are still finished by the DAM.'],
+    ['cs', 'Soubory, které se už zpracovávají, DAM stejně dokončí.'],
+  ] as const)('has the line about files already processing in %s', (language, line) => {
+    expect(languages.global.t('common.damImage.upload.stopConfirmProcessing', {}, { locale: language })).toBe(line)
+  })
+
   it.each([
     ['sk', 'Zastaviť', 'Zatvoriť'],
     ['en', 'Stop', 'Close'],

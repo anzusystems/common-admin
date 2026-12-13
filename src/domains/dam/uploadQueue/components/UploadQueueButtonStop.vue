@@ -7,10 +7,13 @@ import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 const props = withDefaults(
   defineProps<{
     isUploading: boolean
+    /** Some file is already being processed by the DAM. The question then says that a stop does not undo it. */
+    processing?: boolean
     buttonSize?: number
     dataCy?: string
   }>(),
   {
+    processing: false,
     buttonSize: 26,
     dataCy: 'button-stop',
   }
@@ -71,6 +74,12 @@ const { t } = useI18n()
       <ADialogToolbar @cancel="onCancel">
         {{ t('common.damImage.upload.stopConfirmQuestion') }}
       </ADialogToolbar>
+      <VCardText
+        v-if="processing"
+        data-cy="stop-processing-note"
+      >
+        {{ t('common.damImage.upload.stopConfirmProcessing') }}
+      </VCardText>
       <VCardActions>
         <VSpacer />
         <ABtnTertiary

@@ -55,7 +55,8 @@ describe('an uploaded file no notification ever announces', () => {
     const [item] = store.getQueueItems(QUEUE)
     expect(item).toMatchObject({
       type: UploadQueueItemType.File,
-      status: UploadQueueItemStatus.Uploading,
+      // It waits for the server once the finish request is sent (#88055).
+      status: UploadQueueItemStatus.Processing,
       assetId: 'asset-1',
       fileId: 'file-1',
       canEditMetadata: false,
@@ -65,7 +66,9 @@ describe('an uploaded file no notification ever announces', () => {
     ])
 
     finish.release()
-    await vi.waitFor(() => expect(item.status).toBe(UploadQueueItemStatus.Processing))
+    // The poll of the row is planned once the finish request has answered.
+    await vi.waitFor(() => expect(waits.waiting()).toBeGreaterThan(0))
+    expect(item.status).toBe(UploadQueueItemStatus.Processing)
     expect(store.getQueueProcessedCount(QUEUE)).toBe(0)
 
     dam.fileBecomes('asset-1', AssetFileProcessStatus.Processed, fromTheServer, { links: damImageLinks('file-1') })
