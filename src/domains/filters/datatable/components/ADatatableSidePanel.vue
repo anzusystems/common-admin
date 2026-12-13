@@ -50,10 +50,21 @@ watch(
   }
 )
 
-// Esc closes the panel, unless it closes a dialog or a menu first: that overlay is still active when the key reaches the document.
+// Esc closes the panel unless a dialog or a menu was open. Read in the capture phase: a dialog with its own Esc handler
+// or the list of a select closes on the key before it bubbles to the document.
+const overlayOpen = () => document.querySelector('.v-dialog.v-overlay--active, .v-menu.v-overlay--active') !== null
+let overlayOpenAtEscape = false
+useEventListener(
+  document,
+  'keydown',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Escape') overlayOpenAtEscape = overlayOpen()
+  },
+  { capture: true }
+)
 useEventListener(document, 'keydown', (event: KeyboardEvent) => {
   if (!props.open || event.key !== 'Escape' || event.defaultPrevented) return
-  if (document.querySelector('.v-dialog.v-overlay--active, .v-menu.v-overlay--active')) return
+  if (overlayOpenAtEscape || overlayOpen()) return
   emit('close')
 })
 </script>
