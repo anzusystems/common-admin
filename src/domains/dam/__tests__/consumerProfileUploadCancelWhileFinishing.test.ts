@@ -17,7 +17,8 @@ import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueu
 
 // A cancel of a file whose last request, the PATCH that finishes it, is on its way (#88055).
 // The DAM finishes such a file whatever the client does next, so neither dialog may offer to undo it:
-// the file is shown as processed, its row offers no cancel, and the stop question says the DAM finishes it.
+// its row offers no cancel, and the stop question says the DAM finishes it. Its status stays "uploading" until the
+// finish answers, because the applications count such a row as a file a closed window would lose.
 // Real dialogs, rows, pictures and queue under each application. The DAM is a recording client that holds the request
 // the case is about. Only long waits are taken out of real time.
 
@@ -108,15 +109,13 @@ describe.each(consumerProfiles)('a file being uploaded under the $name', (profil
   }
 
   describe.each(dialogs)('in $name', ({ dialog, perRowCancel }) => {
-    it('is shown as processed once its finish request is sent, and is no longer offered for a cancel', async () => {
+    it('is no longer offered for a cancel once its finish request is sent, and still counts as being sent', async () => {
       const finish = dam.hold('PATCH', dam.routes.finish)
       await pickOne(dialog)
       await vi.waitFor(() => expect(finish.waiting).toHaveLength(1))
       await flushPromises()
 
-      expect(item().status).toBe(UploadQueueItemStatus.Processing)
-      expect(picture().textContent).toContain(damText('upload.processing'))
-      expect(picture().textContent).not.toContain(damText('upload.uploading'))
+      expect(item().status).toBe(UploadQueueItemStatus.Uploading)
       expect(cancelOfRow()).toBeNull()
 
       await askToStop()

@@ -461,8 +461,7 @@ describe.each(consumerProfiles)('the poll of an upload queue, under the $name', 
       await store.addByFiles(QUEUE, extSystem, licence, [photo()], 'default')
       await vi.waitFor(() => expect(finish.waiting).toHaveLength(1))
       const [item] = store.getQueueItems(QUEUE)
-      // Once the finish request is sent, the row waits for the server (#88055).
-      expect(item.status).toBe(Processing)
+      expect(item.status).toBe(Uploading)
       return { store, finish, item }
     }
 

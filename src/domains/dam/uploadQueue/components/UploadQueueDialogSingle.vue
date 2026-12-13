@@ -12,7 +12,7 @@ import {
   useUploadQueueDialog,
   useUploadQueueDialogDrawn,
 } from '@/domains/dam/uploadQueue/composables/useUploadQueueDialog'
-import { type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
+import { uploadFinishInFlight, type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
 import UploadQueueItemErrorOverlay from '@/domains/dam/uploadQueue/components/UploadQueueItemErrorOverlay.vue'
 import { useAlerts } from '@/domains/system/composables/alerts'
 import {
@@ -111,7 +111,9 @@ const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
 // The DAM finishes the file whatever a stop does (#88055).
-const isProcessing = computed(() => item.value?.status === UploadQueueItemStatus.Processing)
+const isProcessing = computed(
+  () => !!item.value && (item.value.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item.value))
+)
 
 // Whether the duplicate's original is single use, as found. The notice is about that
 // asset and does not follow the switch, which is the item's value from then on.

@@ -41,6 +41,10 @@ export const UploadQueueItemStatus = {
 } as const
 export type UploadQueueItemStatusType = (typeof UploadQueueItemStatus)[keyof typeof UploadQueueItemStatus]
 
+/** The request that finishes the upload of the item is on its way. */
+export const uploadFinishInFlight = (item: UploadQueueItem) =>
+  item.status === UploadQueueItemStatus.Uploading && item.finishSent === true
+
 export interface UploadQueueItem {
   key: string
   file: File | null
@@ -68,6 +72,11 @@ export interface UploadQueueItem {
   chunkSize: number
   currentChunkIndex: number
   chunkTotalCount: number
+  /**
+   * The request that finishes the upload has been sent. The DAM then finishes the file whatever the queue does,
+   * while the status stays `uploading` until that request answers.
+   */
+  finishSent?: boolean
   licenceId: IntegerId
   imagePreview?: AssetFileLink
   canEditMetadata: boolean

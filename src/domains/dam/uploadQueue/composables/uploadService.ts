@@ -297,9 +297,9 @@ export function useUpload(
       meter.lastChunkSent()
       if (stopped()) throw stoppedError()
       finishAttempted = true
-      // From here the DAM finishes the file whatever the row does, so the row waits for the server
-      // and offers no cancel: a cancel would only hide a file that is finished anyway (#88055).
-      if (queueItem.status === UploadQueueItemStatus.Uploading) queueItem.status = UploadQueueItemStatus.Processing
+      // From here the DAM finishes the file whatever the row does, so the row offers no cancel (#88055).
+      // The status stays until the finish answers: applications count an uploading row as a file a closed window loses.
+      queueItem.finishSent = true
       return await requests.finish(queueItem, hash.digest('hex'))
     } catch (error) {
       stopSpeedCheck()

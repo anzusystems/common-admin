@@ -123,6 +123,21 @@ describe('a row of the upload queue that has not failed', () => {
     expect(picture().text()).toContain('42%')
   })
 
+  // The DAM finishes such a file whatever the row does (#88055).
+  it('that is being sent and whose finish request is sent: it is cancelled as one waiting for the server', async () => {
+    await mountRow(UploadQueueItemStatus.Uploading, { finishSent: true })
+    expect(picture().text()).toContain(damText('upload.uploading'))
+    expect(buttons()).toEqual({ cancel: false, refresh: false, remove: false })
+    wrapper!.unmount()
+
+    await mountRow(
+      UploadQueueItemStatus.Uploading,
+      { finishSent: true },
+      { cancelStatuses: [UploadQueueItemStatus.Uploading, UploadQueueItemStatus.Processing] }
+    )
+    expect(buttons()).toEqual({ cancel: true, refresh: false, remove: false })
+  })
+
   it('tells its queue which row to cancel: its position, the row itself and the queue', async () => {
     const item = await mountRow(UploadQueueItemStatus.Uploading)
 

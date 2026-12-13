@@ -24,7 +24,7 @@ import AFileInput from '@/domains/ui/file/components/AFileInput.vue'
 import AImageDropzone from '@/domains/ui/file/components/AFileDropzone.vue'
 import type { ImageStoreItem } from '@/domains/dam/types/ImageAware'
 import type { DocId, IntegerId } from '@/shared/types/common'
-import { type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
+import { uploadFinishInFlight, type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
 import { generateUUIDv1 } from '@/shared/utils/generator'
 import { mapUploadMetadataToImages } from '@/domains/dam/imageWidget/utils/metadataToImageMap'
 import { hasNoDamCredit } from '@/domains/dam/author/composables/damCredit'
@@ -78,7 +78,9 @@ const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
 // The DAM finishes these files whatever a stop does (#88055).
-const someProcessing = computed(() => items.value.some((item) => item.status === UploadQueueItemStatus.Processing))
+const someProcessing = computed(() =>
+  items.value.some((item) => item.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item))
+)
 
 const isFinished = computed(() => {
   return queueTotalCount.value === queueProcessedCount.value
