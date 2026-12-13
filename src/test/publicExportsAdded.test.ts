@@ -13,6 +13,7 @@ import { createUploadQueueCore } from '@/domains/dam/uploadQueue/core/uploadQueu
 import { fillAuthors, fillCustomDataValue, fillKeywords } from '@/domains/dam/uploadQueue/core/uploadQueueFill'
 import { adminDamImportRun, adminDamQueuePreset } from '@/domains/dam/uploadQueue/presets/queuePresets'
 import { useImageRoiStore } from '@/domains/dam/cropper/store/imageRoiStore'
+import { imageDetailLink } from '@/domains/dam/assetDetail/utils/imageDetailLink'
 
 describe('exports the admins redefined', () => {
   it('are reachable from the public entry', () => {
@@ -209,6 +210,13 @@ describe('the components of the DAM upload', () => {
 
   it('include the key an application provides the suggestions of its queues under', () => {
     expect(lib.UploadQueueSuggestionsKey).toBe(Symbol.for('anzu:UploadQueueSuggestions'))
+  })
+})
+
+// admin-dam shows the detail picture of a file in its own views, and imageadmin cannot draw it far taller than wide.
+describe('the detail picture of a file', () => {
+  it('is the very choice the asset detail of the library makes', () => {
+    expect(lib.imageDetailLink).toBe(imageDetailLink)
   })
 })
 

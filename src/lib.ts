@@ -405,6 +405,7 @@ import {
 } from '@/domains/dam/types/DamConfig'
 import { useUploadQueueItemFactory } from '@/domains/dam/uploadQueue/factory/UploadQueueItemFactory'
 import { getAssetTypeByMimeType } from '@/domains/dam/uploadQueue/utils/mimeTypeHelper'
+import { imageDetailLink } from '@/domains/dam/assetDetail/utils/imageDetailLink'
 import { useDamUploadChunkSize } from '@/domains/dam/uploadQueue/composables/damUploadChunkSize'
 import { damFileTypeFix } from '@/domains/ui/file/utils/fileType'
 import { useDamAcceptTypeAndSizeHelper } from '@/domains/dam/config/composables/acceptTypeAndSizeHelper'
@@ -1413,6 +1414,7 @@ export {
   type CreateAnzuVuetifyOptions,
   loadCommonFonts,
   getAssetTypeByMimeType,
+  imageDetailLink,
   damFileTypeFix,
   localTimeShiftInSeconds,
   useSystemBar,
