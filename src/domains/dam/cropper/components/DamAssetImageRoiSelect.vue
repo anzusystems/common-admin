@@ -5,6 +5,7 @@ import { useImageRoiStore } from '@/domains/dam/cropper/store/imageRoiStore'
 import { updateRoi } from '@/domains/dam/api/damImageRoiApi'
 import { useCommonAdminCoreDamOptions } from '@/domains/dam/composables/commonAdminCoreDamOptions'
 import { cropToRegion, regionToCrop } from '@/domains/dam/cropper/utils/cropperJsService'
+import { roiEditorPictureUrl } from '@/domains/dam/cropper/utils/roiEditorPicture'
 import ACropper from '@/domains/dam/cropper/components/ACropper.vue'
 import type { CropRect } from '@/domains/dam/cropper/utils/cropperTypes'
 import { useDamConfigState } from '@/domains/dam/config/composables/damConfigState'
@@ -62,13 +63,7 @@ watch(
   { flush: 'sync' }
 )
 
-const imageUrl = computed(() => {
-  const file = shownFile.value
-  if (file && file.links?.image_detail) {
-    return file.links.image_detail.url + '?manipulated=' + file.manipulatedAt
-  }
-  return ''
-})
+const imageUrl = computed(() => (shownFile.value ? roiEditorPictureUrl(shownFile.value) : ''))
 
 /** The stored region in the cropper's format: fractions of the picture. */
 const crop = ref<CropRect | null>(null)
