@@ -111,6 +111,11 @@ const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
 const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
+// Closing drops the file. A stray Esc must not drop one still to save or hand over: only the close button does (#88055).
+const onEscape = () => {
+  if (isDone.value) return
+  stopButton.value?.ask()
+}
 // The DAM finishes the file whatever a stop does (#88055).
 const isProcessing = computed(
   () => !!item.value && (item.value.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item.value))
@@ -250,7 +255,7 @@ onMounted(() => {
     :ext-system="extSystem"
     :config-name="damConfigName"
     @close="onStopConfirm"
-    @escape="stopButton?.ask()"
+    @escape="onEscape"
   >
     <template #title>
       <div

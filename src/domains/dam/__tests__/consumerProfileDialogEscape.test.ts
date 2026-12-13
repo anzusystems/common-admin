@@ -22,6 +22,7 @@ import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/s
 
 // Esc in the upload dialogs and the asset detail does what their close button does. While a file is sent, that button
 // asks first, so Esc asks the same question, and Esc in the question keeps uploading as its cancel does.
+// Once a file is up, Esc leaves an upload dialog open: only the close button drops what is still to save.
 // The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
 useCommonVuetifyPlugins()
 
@@ -69,6 +70,10 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
 
   const queue = () => useUploadQueuesStore(pinia)
   const stopQuestion = () => document.body.querySelector<HTMLElement>('[data-cy="delete-panel"]')
+  const statuses = () =>
+    queue()
+      .getQueueItems(QUEUE)
+      .map((item) => item.status)
 
   describe.each(dialogs)('Esc in $name', ({ dialog }) => {
     const pickOne = async () => {
@@ -134,6 +139,24 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
           .map((item) => item.status)
       ).toEqual([UploadQueueItemStatus.Uploading])
       chunk.release()
+    })
+
+    // The close button drops the queue: its metadata, its "save and apply", the files the widget would get (#88055).
+    // A deliberate click may, a stray Esc that closed a menu just before must not.
+    it('once the file is up: does nothing, so that what can still be saved and handed over stays', async () => {
+      await pickOne()
+      await vi.waitFor(() => expect(statuses()).toEqual([UploadQueueItemStatus.Processing]))
+      dam.fileBecomes('asset-1', AssetFileProcessStatus.Processed)
+      await waits.elapse()
+      await vi.waitFor(() => expect(statuses()).toEqual([UploadQueueItemStatus.Uploaded]))
+      await waitForDialog('[data-cy="button-close"]')
+
+      await pressEscape()
+
+      expect(stopQuestion()).toBeNull()
+      expect(useUploadQueueDialog().uploadQueueDialog.value).toBe(QUEUE)
+      expect(statuses()).toEqual([UploadQueueItemStatus.Uploaded])
+      expect(openDialogs()).toHaveLength(1)
     })
 
     it('once nothing is sent: closes it as the close button does, without a question', async () => {

@@ -104,6 +104,12 @@ const nothingToApply = computed(() => !items.value.some(isUploaded))
 // An uploaded row whose metadata did not arrive because its notification is late or lost. Its form is disabled.
 const isUploadedWithoutForm = (item: UploadQueueItem): item is UploadQueueItem & { assetId: DocId } =>
   isUploaded(item) && !item.canEditMetadata && !isNull(item.assetId)
+// Closing drops the queue. A stray Esc, as after one that closed a menu, must not drop rows still to save or hand over,
+// so Esc then does nothing and only the close button closes (#88055).
+const onEscape = () => {
+  if (!isUploading.value && !(nothingToSave.value && nothingToApply.value)) return
+  stopButton.value?.ask()
+}
 
 const { t } = useI18n()
 const { toolbarColor } = useTheme()
@@ -281,7 +287,7 @@ const showDetail = async (id: DocId) => {
     fullscreen
     scrollable
     class="overlay--sidebar"
-    @keydown.esc="stopButton?.ask()"
+    @keydown.esc="onEscape"
   >
     <VCard>
       <div class="asset-footer__upload asset-footer--full asset-footer__upload--full pa-0">
