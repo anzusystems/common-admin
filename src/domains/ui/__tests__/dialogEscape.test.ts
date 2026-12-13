@@ -123,20 +123,44 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
     if (hosted) expect(open).toHaveProperty('value', false)
   })
 
-  // The next open starts the pick anew (`useSubjectSelect`), so a stray Esc would lose it (#88055).
-  it('does nothing while something is picked', async () => {
-    wrapper = mount(ASubjectSelect, {
-      attachTo: document.body,
-      props: { selectedItems: [{ id: 1 }], pagination: usePagination(null).pagination.value },
-      slots: { activator: ({ props }: { props: Record<string, unknown> }) => h('button', { class: 'pick', ...props }) },
-      global: { stubs: { ADatatablePagination: true } },
+  // The host sets the pick on each open, as admin-ugc does from what the article already has, and keeps it only on
+  // confirm. A stray Esc may close that pick unchanged, not one changed since (#88055).
+  const openPreselected = async () => {
+    const selected = ref<Array<{ id: number }>>([])
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          ASubjectSelect,
+          {
+            selectedItems: selected.value,
+            pagination: usePagination(null).pagination.value,
+            onOpen: () => (selected.value = [{ id: 1 }]),
+          },
+          { activator: ({ props }: { props: Record<string, unknown> }) => h('button', { class: 'pick', ...props }) }
+        ),
     })
+    wrapper = mount(Host, { attachTo: document.body, global: { stubs: { ADatatablePagination: true } } })
     await wrapper.find('.pick').trigger('click')
     await waitForDialog('.subject-select__card')
+    await flushPromises()
+    return selected
+  }
+
+  it('closes it with the pick it was opened with', async () => {
+    await openPreselected()
+
+    await pressEscape()
+
+    await expect.poll(() => openDialogs().length).toBe(0)
+  })
+
+  it('does nothing once the pick changed after it opened', async () => {
+    const selected = await openPreselected()
+    selected.value = [...selected.value, { id: 2 }]
+    await flushPromises()
 
     await pressEscape()
 
     expect(openDialogs()).toHaveLength(1)
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([true])
   })
 })

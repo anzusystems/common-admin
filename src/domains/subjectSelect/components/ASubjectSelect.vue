@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="TItem">
-import { computed, onMounted, provide, ref, toRaw, withModifiers } from 'vue'
+import { computed, nextTick, onMounted, provide, ref, toRaw, watch, withModifiers } from 'vue'
 import { isNull, isUndefined } from '@/shared/utils/common'
 import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 import { useI18n } from 'vue-i18n'
@@ -98,9 +98,21 @@ const onConfirm = () => {
   )
   onClose()
 }
-// The next open usually starts the pick anew, so a stray Esc must not close it while something is picked (#88055).
+// The pick as the host sets it on open, once its open handler has run. The host keeps a pick only on confirm and sets
+// it anew on the next open, so a stray Esc loses only what changed since (#88055).
+let pickOnOpen: unknown[] = []
+watch(
+  dialog,
+  async (open) => {
+    if (!open) return
+    await nextTick()
+    pickOnOpen = props.selectedItems.map((item) => toRaw(item))
+  },
+  { immediate: true }
+)
 const onEscape = () => {
-  if (selectedItemsCount.value > 0) return
+  const pick = props.selectedItems.map((item) => toRaw(item))
+  if (pick.length !== pickOnOpen.length || pick.some((item) => !pickOnOpen.includes(item))) return
   onClose()
 }
 
