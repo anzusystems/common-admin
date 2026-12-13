@@ -401,6 +401,7 @@ onUnmounted(() => {
           if (!v) closeSidebarRight()
         }
       "
+      @keydown.esc="closeSidebarRight"
     >
       <VCard>
         <ADialogToolbar @cancel="closeSidebarRight">

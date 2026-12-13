@@ -24,13 +24,17 @@ const emit = defineEmits<{
 
 const dialog = ref(false)
 
-const onClick = (event: Event) => {
-  eventClickBlur(event)
+// What the button does, also on Esc in the dialog around it.
+const ask = () => {
   if (!props.isUploading) {
     emit('confirm')
     return
   }
   dialog.value = true
+}
+const onClick = (event: Event) => {
+  eventClickBlur(event)
+  ask()
 }
 const onConfirm = () => {
   emit('confirm')
@@ -42,6 +46,8 @@ const onCancel = () => {
 }
 
 const { t } = useI18n()
+
+defineExpose({ ask })
 </script>
 
 <template>

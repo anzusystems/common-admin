@@ -149,6 +149,7 @@ defineExpose({
     fullscreen
     class="subject-select"
     @update:model-value="emit('update:modelValue', $event)"
+    @keydown.esc="onClose"
   >
     <VCard
       v-if="dialog"

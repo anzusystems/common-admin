@@ -161,7 +161,10 @@ defineExpose({
       {{ t(source ? 'common.damImage.author.button.addSource' : 'common.damImage.author.button.add') }}
     </VTooltip>
   </VBtn>
-  <VDialog v-model="dialog">
+  <VDialog
+    v-model="dialog"
+    @keydown.esc="onCancel"
+  >
     <VCard
       v-if="dialog"
       width="500"

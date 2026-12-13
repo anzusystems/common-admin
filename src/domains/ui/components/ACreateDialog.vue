@@ -105,6 +105,7 @@ const onConfirm = async () => {
       :max-width="maxWidth"
       persistent
       @update:model-value="modelValue = $event"
+      @keydown.esc="onClose"
     >
       <VCard
         v-if="modelValue"

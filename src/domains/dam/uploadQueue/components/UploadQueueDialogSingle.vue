@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { AssetDetailTabImageWithRoi, useAssetDetailStore } from '@/domains/dam/assetDetail/store/assetDetailStore'
@@ -110,6 +110,7 @@ const queueProcessedCount = computed(() => {
 const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
+const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
 // The DAM finishes the file whatever a stop does (#88055).
 const isProcessing = computed(
   () => !!item.value && (item.value.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item.value))
@@ -249,6 +250,7 @@ onMounted(() => {
     :ext-system="extSystem"
     :config-name="damConfigName"
     @close="onStopConfirm"
+    @escape="stopButton?.ask()"
   >
     <template #title>
       <div
@@ -267,6 +269,7 @@ onMounted(() => {
     </template>
     <template #toolbar-actions>
       <UploadQueueButtonStop
+        ref="stopButton"
         data-cy="button-close"
         :button-size="36"
         :is-uploading="isUploading"

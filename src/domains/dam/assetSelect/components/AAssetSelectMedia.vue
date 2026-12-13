@@ -302,6 +302,7 @@ defineExpose({
       v-model="modelValue"
       fullscreen
       class="subject-select"
+      @keydown.esc="onClose"
     >
       <VCard
         v-if="modelValue"

@@ -29,6 +29,7 @@ const onDialogModelUpdate = (newValue: boolean) => {
     :max-width="500"
     eager
     @update:model-value="onDialogModelUpdate"
+    @keydown.esc="onDialogModelUpdate(false)"
   >
     <VCard v-if="modelValue">
       <ADialogToolbar @cancel="onDialogModelUpdate(false)">

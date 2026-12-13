@@ -380,6 +380,7 @@ const calculateWaitingSeconds = (timestamp: number) => {
     <VDialog
       v-model="showModeratorManagementDialog"
       width="auto"
+      @keydown.esc="moderatorManagementDialog = false"
     >
       <VCard>
         <ADialogToolbar @cancel="moderatorManagementDialog = false">
@@ -510,6 +511,7 @@ const calculateWaitingSeconds = (timestamp: number) => {
       v-if="showJoinCollaborationDialog"
       :model-value="true"
       width="auto"
+      @keydown.esc="alertedOccupiedRooms.delete(props.collabRoom)"
     >
       <VCard>
         <ADialogToolbar @cancel="alertedOccupiedRooms.delete(props.collabRoom)">

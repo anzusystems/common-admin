@@ -659,6 +659,7 @@ defineExpose({
     <VDialog
       v-model="createAnywhereOpen"
       :max-width="720"
+      @keydown.esc="createAnywhereOpen = false"
     >
       <VCard>
         <ADialogToolbar @cancel="createAnywhereOpen = false">

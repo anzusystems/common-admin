@@ -76,6 +76,7 @@ const confirmDialog = async () => {
       v-if="dialog"
       :model-value="dialog"
       :max-width="900"
+      @keydown.esc="dialog = false"
     >
       <VCard>
         <ADialogToolbar @cancel="dialog = false">

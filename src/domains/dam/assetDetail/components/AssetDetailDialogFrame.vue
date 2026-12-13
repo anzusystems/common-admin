@@ -32,6 +32,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'close'): void
+  /** Esc, once the toolbar is shown: the parent does what its close button in the toolbar does. */
+  (e: 'escape'): void
 }>()
 
 defineSlots<{
@@ -87,6 +89,7 @@ const picture = computed(() => {
     :model-value="true"
     fullscreen
     eager
+    @keydown.esc="loading ? emit('close') : emit('escape')"
   >
     <AssetDetailDialogLoader
       v-if="loading"

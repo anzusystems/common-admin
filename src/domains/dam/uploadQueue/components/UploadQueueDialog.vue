@@ -6,7 +6,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import UploadQueueEditable from '@/domains/dam/uploadQueue/components/UploadQueueEditable.vue'
 import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueuesStore'
-import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRaw, useTemplateRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useTheme } from '@/domains/system/composables/themeSettings'
 import UploadQueueButtonStop from '@/domains/dam/uploadQueue/components/UploadQueueButtonStop.vue'
@@ -77,6 +77,7 @@ const queueProcessedCount = computed(() => {
 const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
+const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
 // The DAM finishes these files whatever a stop does (#88055).
 const someProcessing = computed(() =>
   items.value.some((item) => item.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item))
@@ -280,6 +281,7 @@ const showDetail = async (id: DocId) => {
     fullscreen
     scrollable
     class="overlay--sidebar"
+    @keydown.esc="stopButton?.ask()"
   >
     <VCard>
       <div class="asset-footer__upload asset-footer--full asset-footer__upload--full pa-0">
@@ -415,6 +417,7 @@ const showDetail = async (id: DocId) => {
                 </VTooltip>
               </VBtn>
               <UploadQueueButtonStop
+                ref="stopButton"
                 data-cy="button-close"
                 :button-size="36"
                 :is-uploading="isUploading"
