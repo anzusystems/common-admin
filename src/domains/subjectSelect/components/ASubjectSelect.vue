@@ -1,6 +1,6 @@
 <script lang="ts" setup generic="TItem">
 import { computed, nextTick, onMounted, provide, ref, toRaw, watch, withModifiers } from 'vue'
-import { isNull, isUndefined } from '@/shared/utils/common'
+import { isNull, isObject, isUndefined } from '@/shared/utils/common'
 import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
@@ -100,19 +100,25 @@ const onConfirm = () => {
 }
 // The pick as the host sets it on open, once its open handler has run. The host keeps a pick only on confirm and sets
 // it anew on the next open, so a stray Esc loses only what changed since (#88055).
+// Items compare by their id: a table holds the object of its row in place of an equal preselected one.
+const pickKeys = () =>
+  props.selectedItems.map((item) => {
+    const raw = toRaw(item)
+    return isObject(raw) && 'id' in raw ? raw.id : raw
+  })
 let pickOnOpen: unknown[] = []
 watch(
   dialog,
   async (open) => {
     if (!open) return
     await nextTick()
-    pickOnOpen = props.selectedItems.map((item) => toRaw(item))
+    pickOnOpen = pickKeys()
   },
   { immediate: true }
 )
 const onEscape = () => {
-  const pick = props.selectedItems.map((item) => toRaw(item))
-  if (pick.length !== pickOnOpen.length || pick.some((item) => !pickOnOpen.includes(item))) return
+  const pick = pickKeys()
+  if (pick.length !== pickOnOpen.length || pick.some((key) => !pickOnOpen.includes(key))) return
   onClose()
 }
 

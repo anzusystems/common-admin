@@ -163,4 +163,27 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
 
     expect(openDialogs()).toHaveLength(1)
   })
+
+  it('does nothing once the pick was swapped for another of the same size', async () => {
+    const selected = await openPreselected()
+    selected.value = [{ id: 2 }]
+    await flushPromises()
+
+    await pressEscape()
+
+    expect(openDialogs()).toHaveLength(1)
+  })
+
+  // The table holds the object of its row in place of the preselected one once the user picks it again.
+  it('closes it with a pick changed and changed back, held by other objects', async () => {
+    const selected = await openPreselected()
+    selected.value = []
+    await flushPromises()
+    selected.value = [{ id: 1 }]
+    await flushPromises()
+
+    await pressEscape()
+
+    await expect.poll(() => openDialogs().length).toBe(0)
+  })
 })
