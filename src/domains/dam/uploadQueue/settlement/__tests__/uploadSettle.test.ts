@@ -981,3 +981,81 @@ describe('a stopped row, in the DAM application', () => {
     expect(calls.processedSeen).toEqual([])
   })
 })
+
+// The detail of a picture far taller than wide is a rendition imageadmin cannot draw: 1920×192000 px for 20×2000 px.
+// The row and the dialog of one file show its preview, so it is the same picture 600 px high (#88055).
+describe('the preview of a picture far taller than wide', () => {
+  const detailOf = (id: string) => ({
+    ...previewOf(id),
+    url: `https://imageadmin.test/image/w1920-h0-c0/${id}.jpg`,
+    requestedWidth: 1920,
+    requestedHeight: 0,
+  })
+  const boundByHeight = (id: string) => ({
+    ...detailOf(id),
+    url: `https://imageadmin.test/image/w0-h600-c0/${id}.jpg`,
+    requestedWidth: 0,
+    requestedHeight: 600,
+  })
+  const pictureFile = (
+    id: string,
+    size: { width: number; height: number },
+    ...rest: Parameters<typeof damFile> extends [unknown, ...infer R] ? R : never
+  ) =>
+    ({
+      ...damFile(id, ...rest),
+      imageAttributes: size,
+      links: { image_detail: detailOf(id) },
+    }) as unknown as ReturnType<typeof damFile>
+  const TALL = { width: 20, height: 2000 }
+
+  it('is the detail of a file that is not, as before', async () => {
+    const { settle, add, read } = lib()
+    const row = add(QUEUE, queueRow())
+
+    const file = pictureFile('file-1', { width: 1600, height: 900 }, AssetFileProcessStatus.Processed)
+    await settle.applyAssetRead(damAsset('asset-1', file), TARGET, EVENT_ONLY, read())
+
+    expect(row.imagePreview).toEqual(detailOf('file-1'))
+  })
+
+  it('is set when its file is processed', async () => {
+    const { settle, add, read } = lib()
+    const row = add(QUEUE, queueRow())
+
+    const file = pictureFile('file-1', TALL, AssetFileProcessStatus.Processed)
+    await settle.applyAssetRead(damAsset('asset-1', file), TARGET, EVENT_ONLY, read())
+
+    expect(row.imagePreview).toEqual(boundByHeight('file-1'))
+  })
+
+  it('is set when the row becomes the original of its duplicate, in the library', async () => {
+    const { settle, add, server, read } = lib()
+    server.originAssets.set(
+      'file-original',
+      damAsset(
+        'asset-original',
+        pictureFile('file-original', TALL, AssetFileProcessStatus.Processed, { asset: 'asset-original' })
+      )
+    )
+    const row = add(QUEUE, queueRow())
+
+    const duplicate = damFile('file-1', AssetFileProcessStatus.Duplicate, { originAssetFile: 'file-original' })
+    await settle.applyAssetRead(damAsset('asset-1', duplicate), TARGET, WITH_METADATA, read())
+
+    expect(row.imagePreview).toEqual(boundByHeight('file-original'))
+  })
+
+  it('is set when the original of its duplicate is read, in the DAM application', async () => {
+    const { settle, add, server } = dam()
+    server.originFiles.set(
+      'file-original',
+      pictureFile('file-original', TALL, AssetFileProcessStatus.Processed, { asset: 'asset-original' })
+    )
+    const row = add(QUEUE, queueRow())
+
+    await settle.settleKnownDuplicate(FILE_TARGET, 'file-original', DamAssetType.Image)
+
+    expect(row.imagePreview).toEqual(boundByHeight('file-original'))
+  })
+})

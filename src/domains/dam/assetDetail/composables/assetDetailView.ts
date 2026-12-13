@@ -14,6 +14,7 @@ import {
   type UploadQueueItemStatusType,
 } from '@/domains/dam/types/UploadQueue'
 import type { DocId } from '@/shared/types/common'
+import { imageDetailLink } from '@/domains/dam/assetDetail/utils/imageDetailLink'
 
 /** Exactly what the frame of the asset detail and the single-upload dialog renders. */
 export interface AssetDetailView {
@@ -74,7 +75,7 @@ export function assetDetailViewOfAsset(
   if (!asset) return null
   const assetType = asset.attributes.assetType || DamAssetTypeDefault
   const isImage = assetType === DamAssetType.Image
-  const detailPicture = asset.mainFile?.links?.image_detail
+  const detailPicture = imageDetailLink(asset.mainFile)
   return {
     id: asset.id,
     assetType,
