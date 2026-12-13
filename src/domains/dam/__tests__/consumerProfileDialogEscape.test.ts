@@ -75,47 +75,49 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
       .getQueueItems(QUEUE)
       .map((item) => item.status)
 
-  describe.each(dialogs)('Esc in $name', ({ dialog }) => {
-    const pickOne = async () => {
-      useUploadQueueDialog().uploadQueueDialog.value = QUEUE
-      await queue().addByFiles(
-        QUEUE,
-        extSystem,
-        licence,
-        [new File([new Uint8Array(3000)], 'photo.jpg', { type: 'image/jpeg' })],
-        'default'
-      )
-      const Host = defineComponent({
-        setup: () => () =>
-          useUploadQueueDialog().uploadQueueDialog.value === QUEUE
-            ? h(dialog, {
-                queueKey: QUEUE,
-                licenceId: licence,
-                fileInputKey: 0,
-                extSystem,
-                accept: undefined,
-                maxSizes: undefined,
-              })
-            : null,
-      })
-      wrapper = mount(Host, {
-        attachTo: document.body,
-        global: {
-          plugins: [pinia],
-          // Parts that ask the DAM for names or regions, or add files, and have nothing to do with Esc.
-          stubs: {
-            AFormRemoteAutocompleteWithCached: true,
-            AssetQueueSelectedSidebar: true,
-            AFileInput: true,
-            AFileDropzone: true,
-            DamAssetImageRoiSelectLazy: true,
-            AssetDetailSidebarROI: true,
-            AssetImage: true,
-          },
+  const pick = async (dialog: Component, names: string[]) => {
+    useUploadQueueDialog().uploadQueueDialog.value = QUEUE
+    await queue().addByFiles(
+      QUEUE,
+      extSystem,
+      licence,
+      names.map((name) => new File([new Uint8Array(3000)], name, { type: 'image/jpeg' })),
+      'default'
+    )
+    const Host = defineComponent({
+      setup: () => () =>
+        useUploadQueueDialog().uploadQueueDialog.value === QUEUE
+          ? h(dialog, {
+              queueKey: QUEUE,
+              licenceId: licence,
+              fileInputKey: 0,
+              extSystem,
+              accept: undefined,
+              maxSizes: undefined,
+            })
+          : null,
+    })
+    wrapper = mount(Host, {
+      attachTo: document.body,
+      global: {
+        plugins: [pinia],
+        // Parts that ask the DAM for names or regions, or add files, and have nothing to do with Esc.
+        stubs: {
+          AFormRemoteAutocompleteWithCached: true,
+          AssetQueueSelectedSidebar: true,
+          AFileInput: true,
+          AFileDropzone: true,
+          DamAssetImageRoiSelectLazy: true,
+          AssetDetailSidebarROI: true,
+          AssetImage: true,
         },
-      })
-      await flushPromises()
-    }
+      },
+    })
+    await flushPromises()
+  }
+
+  describe.each(dialogs)('Esc in $name', ({ dialog }) => {
+    const pickOne = () => pick(dialog, ['photo.jpg'])
 
     it('while the file is sent: asks as the close button does, and Esc in the question keeps uploading', async () => {
       const chunk = dam.hold('POST', dam.routes.chunk)
@@ -178,6 +180,46 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
       expect(stopQuestion()).toBeNull()
       expect(useUploadQueueDialog().uploadQueueDialog.value).toBeNull()
       await expect.poll(() => openDialogs().length).toBe(0)
+    })
+  })
+
+  describe('Esc in the queue dialog of several files that are not all alike', () => {
+    const { Failed, Processing, Uploaded, Uploading } = UploadQueueItemStatus
+    const sorted = () => [...statuses()].sort()
+
+    it('with one file up and one failed, nothing being sent: does nothing', async () => {
+      await pick(UploadQueueDialog, ['a.jpg', 'b.jpg'])
+      await vi.waitFor(() => expect(statuses()).toEqual([Processing, Processing]))
+      dam.fileBecomes('asset-1', AssetFileProcessStatus.Processed)
+      dam.fileBecomes('asset-2', AssetFileProcessStatus.Failed)
+      await waits.elapse()
+      await vi.waitFor(() => expect(sorted()).toEqual([Failed, Uploaded]))
+      await waitForDialog('[data-cy="button-close"]')
+
+      await pressEscape()
+
+      expect(stopQuestion()).toBeNull()
+      expect(useUploadQueueDialog().uploadQueueDialog.value).toBe(QUEUE)
+      expect(sorted()).toEqual([Failed, Uploaded])
+    })
+
+    it('with one file up and one still sent: asks as the close button does', async () => {
+      const chunk = dam.hold('POST', dam.routes.chunk)
+      await pick(UploadQueueDialog, ['a.jpg', 'b.jpg'])
+      await vi.waitFor(() => expect(chunk.waiting).toHaveLength(2))
+      chunk.waiting[0]!.release()
+      await vi.waitFor(() => expect(sorted()).toEqual([Processing, Uploading]))
+      dam.fileBecomes('asset-1', AssetFileProcessStatus.Processed)
+      dam.fileBecomes('asset-2', AssetFileProcessStatus.Processed)
+      await waits.elapse()
+      await vi.waitFor(() => expect(sorted()).toEqual([Uploaded, Uploading]))
+      await waitForDialog('[data-cy="button-close"]')
+
+      await pressEscape()
+
+      await vi.waitFor(() => expect(stopQuestion()).not.toBeNull())
+      expect(useUploadQueueDialog().uploadQueueDialog.value).toBe(QUEUE)
+      chunk.release()
     })
   })
 
