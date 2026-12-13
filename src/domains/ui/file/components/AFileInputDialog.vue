@@ -66,6 +66,7 @@ defineExpose({
     persistent
     :max-width="500"
     @update:model-value="modelValue = $event"
+    @keydown.esc="onClose"
   >
     <template #activator="{ props: dialogProps }">
       <slot

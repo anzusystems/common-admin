@@ -126,6 +126,7 @@ const labelFor = (descriptor: AnyUserSystemDescriptor) => descriptor.label ?? de
     v-model="open"
     :max-width="720"
     data-cy="user-bulk-dialog"
+    @keydown.esc="open = false"
   >
     <VCard>
       <!-- Closing while the calls are still going is allowed; the run lives in the store. -->

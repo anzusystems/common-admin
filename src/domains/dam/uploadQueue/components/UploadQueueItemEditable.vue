@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { type AssetCustomData, DamAssetStatusDefault } from '@/domains/dam/types/Asset'
 import type { DocId, IntegerId } from '@/shared/types/common'
 import {
+  uploadFinishInFlight,
   type UploadQueueItem,
   UploadQueueItemStatus,
   type UploadQueueItemStatusType,
@@ -52,7 +53,7 @@ const props = withDefaults(
      * The queue knows these rows. A row shown outside a queue has no such state.
      */
     refreshMayHelp?: boolean
-    /** Statuses in which "cancel" is offered. */
+    /** Statuses in which "cancel" is offered. A row whose finish request is on its way counts as processing. */
     cancelStatuses?: readonly UploadQueueItemStatusType[]
     /** Shows the line "The main file is a duplicate." under the title. */
     duplicateNotice?: boolean
@@ -204,7 +205,10 @@ const cancelItem = () => {
 }
 
 const showCancel = computed(() => {
-  return props.cancelStatuses.includes(props.item.status)
+  // The DAM finishes such a file whatever the row does (#88055).
+  return props.cancelStatuses.includes(
+    uploadFinishInFlight(props.item) ? UploadQueueItemStatus.Processing : props.item.status
+  )
 })
 
 // For a row that has not failed: refresh is offered after it has waited for its file or its metadata.
@@ -220,7 +224,9 @@ const showRefresh = computed(() => {
   return props.refreshOffered ?? offeredByRow.value
 })
 // Remove comes with refresh, and a failed row gets it at once: nothing else takes such a row out of the queue.
+// Not while its finish request is on its way: the DAM finishes that file anyway (#88055).
 const showRemove = computed(() => {
+  if (uploadFinishInFlight(props.item)) return false
   return showRefresh.value || props.item.status === UploadQueueItemStatus.Failed
 })
 
@@ -264,6 +270,8 @@ watch(
   async (newValue) => {
     if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {
       clearTimeout(refreshTimer.value)
+      // A long upload must not make the remove of a processing file due: the DAM still finishes it (#88055).
+      refreshDue.value = false
       refreshTimer.value = setTimeout(() => {
         if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {
           refreshDue.value = true

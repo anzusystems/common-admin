@@ -6,7 +6,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import UploadQueueEditable from '@/domains/dam/uploadQueue/components/UploadQueueEditable.vue'
 import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueuesStore'
-import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRaw, useTemplateRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useTheme } from '@/domains/system/composables/themeSettings'
 import UploadQueueButtonStop from '@/domains/dam/uploadQueue/components/UploadQueueButtonStop.vue'
@@ -24,7 +24,7 @@ import AFileInput from '@/domains/ui/file/components/AFileInput.vue'
 import AImageDropzone from '@/domains/ui/file/components/AFileDropzone.vue'
 import type { ImageStoreItem } from '@/domains/dam/types/ImageAware'
 import type { DocId, IntegerId } from '@/shared/types/common'
-import { type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
+import { uploadFinishInFlight, type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
 import { generateUUIDv1 } from '@/shared/utils/generator'
 import { mapUploadMetadataToImages } from '@/domains/dam/imageWidget/utils/metadataToImageMap'
 import { hasNoDamCredit } from '@/domains/dam/author/composables/damCredit'
@@ -77,6 +77,11 @@ const queueProcessedCount = computed(() => {
 const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
+const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
+// The DAM finishes these files whatever a stop does (#88055).
+const someProcessing = computed(() =>
+  items.value.some((item) => item.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item))
+)
 
 const isFinished = computed(() => {
   return queueTotalCount.value === queueProcessedCount.value
@@ -99,6 +104,11 @@ const nothingToApply = computed(() => !items.value.some(isUploaded))
 // An uploaded row whose metadata did not arrive because its notification is late or lost. Its form is disabled.
 const isUploadedWithoutForm = (item: UploadQueueItem): item is UploadQueueItem & { assetId: DocId } =>
   isUploaded(item) && !item.canEditMetadata && !isNull(item.assetId)
+// Closing drops the queue, so a stray Esc must not while rows are left to save or hand over (#88055).
+const onEscape = () => {
+  if (!isUploading.value && !(nothingToSave.value && nothingToApply.value)) return
+  stopButton.value?.ask()
+}
 
 const { t } = useI18n()
 const { toolbarColor } = useTheme()
@@ -276,6 +286,7 @@ const showDetail = async (id: DocId) => {
     fullscreen
     scrollable
     class="overlay--sidebar"
+    @keydown.esc="onEscape"
   >
     <VCard>
       <div class="asset-footer__upload asset-footer--full asset-footer__upload--full pa-0">
@@ -411,9 +422,11 @@ const showDetail = async (id: DocId) => {
                 </VTooltip>
               </VBtn>
               <UploadQueueButtonStop
+                ref="stopButton"
                 data-cy="button-close"
                 :button-size="36"
                 :is-uploading="isUploading"
+                :processing="someProcessing"
                 @confirm="onStopConfirm"
               />
             </div>

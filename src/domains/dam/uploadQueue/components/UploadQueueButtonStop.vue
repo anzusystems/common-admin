@@ -7,10 +7,13 @@ import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 const props = withDefaults(
   defineProps<{
     isUploading: boolean
+    /** A file is already processing: the question says the DAM finishes it anyway. */
+    processing?: boolean
     buttonSize?: number
     dataCy?: string
   }>(),
   {
+    processing: false,
     buttonSize: 26,
     dataCy: 'button-stop',
   }
@@ -21,13 +24,17 @@ const emit = defineEmits<{
 
 const dialog = ref(false)
 
-const onClick = (event: Event) => {
-  eventClickBlur(event)
+// Also called on Esc in the dialog around the button.
+const ask = () => {
   if (!props.isUploading) {
     emit('confirm')
     return
   }
   dialog.value = true
+}
+const onClick = (event: Event) => {
+  eventClickBlur(event)
+  ask()
 }
 const onConfirm = () => {
   emit('confirm')
@@ -39,6 +46,8 @@ const onCancel = () => {
 }
 
 const { t } = useI18n()
+
+defineExpose({ ask })
 </script>
 
 <template>
@@ -71,6 +80,12 @@ const { t } = useI18n()
       <ADialogToolbar @cancel="onCancel">
         {{ t('common.damImage.upload.stopConfirmQuestion') }}
       </ADialogToolbar>
+      <VCardText
+        v-if="processing"
+        data-cy="stop-processing-note"
+      >
+        {{ t('common.damImage.upload.stopConfirmProcessing') }}
+      </VCardText>
       <VCardActions>
         <VSpacer />
         <ABtnTertiary

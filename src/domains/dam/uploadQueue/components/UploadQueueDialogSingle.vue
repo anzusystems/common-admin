@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { AssetDetailTabImageWithRoi, useAssetDetailStore } from '@/domains/dam/assetDetail/store/assetDetailStore'
@@ -12,7 +12,7 @@ import {
   useUploadQueueDialog,
   useUploadQueueDialogDrawn,
 } from '@/domains/dam/uploadQueue/composables/useUploadQueueDialog'
-import { type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
+import { uploadFinishInFlight, type UploadQueueItem, UploadQueueItemStatus } from '@/domains/dam/types/UploadQueue'
 import UploadQueueItemErrorOverlay from '@/domains/dam/uploadQueue/components/UploadQueueItemErrorOverlay.vue'
 import { useAlerts } from '@/domains/system/composables/alerts'
 import {
@@ -110,6 +110,16 @@ const queueProcessedCount = computed(() => {
 const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
+const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
+// Closing drops the file, so a stray Esc must not while it is left to save or hand over (#88055).
+const onEscape = () => {
+  if (isDone.value) return
+  stopButton.value?.ask()
+}
+// The DAM finishes the file whatever a stop does (#88055).
+const isProcessing = computed(
+  () => !!item.value && (item.value.status === UploadQueueItemStatus.Processing || uploadFinishInFlight(item.value))
+)
 
 // Whether the duplicate's original is single use, as found. The notice is about that
 // asset and does not follow the switch, which is the item's value from then on.
@@ -245,6 +255,7 @@ onMounted(() => {
     :ext-system="extSystem"
     :config-name="damConfigName"
     @close="onStopConfirm"
+    @escape="onEscape"
   >
     <template #title>
       <div
@@ -263,9 +274,11 @@ onMounted(() => {
     </template>
     <template #toolbar-actions>
       <UploadQueueButtonStop
+        ref="stopButton"
         data-cy="button-close"
         :button-size="36"
         :is-uploading="isUploading"
+        :processing="isProcessing"
         @confirm="onStopConfirm"
       />
     </template>

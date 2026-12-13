@@ -242,6 +242,7 @@ defineExpose({
     :fullscreen="mdAndDown"
     eager
     @update:model-value="onDialogModelUpdate"
+    @keydown.esc="onDialogModelUpdate(false)"
   >
     <VCard v-if="modelValue">
       <ADialogToolbar @cancel="onDialogModelUpdate(false)">

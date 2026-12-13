@@ -123,6 +123,44 @@ describe('a row of the upload queue that has not failed', () => {
     expect(picture().text()).toContain('42%')
   })
 
+  // The DAM finishes such a file whatever the row does (#88055).
+  it('that is being sent and whose finish request is sent: it is cancelled as one waiting for the server', async () => {
+    await mountRow(UploadQueueItemStatus.Uploading, { finishSent: true })
+    expect(picture().text()).toContain(damText('upload.uploading'))
+    expect(buttons()).toEqual({ cancel: false, refresh: false, remove: false })
+    wrapper!.unmount()
+
+    await mountRow(
+      UploadQueueItemStatus.Uploading,
+      { finishSent: true },
+      { cancelStatuses: [UploadQueueItemStatus.Uploading, UploadQueueItemStatus.Processing] }
+    )
+    expect(buttons()).toEqual({ cancel: true, refresh: false, remove: false })
+  })
+
+  it('that is being sent and whose finish request is sent: it is not offered for a remove once it has waited', async () => {
+    await mountRow(UploadQueueItemStatus.Uploading, { finishSent: true })
+
+    expect(await waits.elapse()).toBe(true)
+
+    expect(buttons()).toEqual({ cancel: false, refresh: true, remove: false })
+  })
+
+  // #88055: the DAM finishes a processing file anyway, so a long upload must not make its remove due.
+  it('that was sent long and now waits for the server: it waits again before it offers a remove', async () => {
+    const item = await mountRow(UploadQueueItemStatus.Uploading)
+    await waits.elapse()
+    item.finishSent = true
+    await flushPromises()
+
+    item.status = UploadQueueItemStatus.Processing
+    await flushPromises()
+
+    expect(buttons()).toEqual({ cancel: false, refresh: false, remove: false })
+    expect(await waits.elapse()).toBe(true)
+    expect(buttons()).toEqual({ cancel: false, refresh: true, remove: true })
+  })
+
   it('tells its queue which row to cancel: its position, the row itself and the queue', async () => {
     const item = await mountRow(UploadQueueItemStatus.Uploading)
 

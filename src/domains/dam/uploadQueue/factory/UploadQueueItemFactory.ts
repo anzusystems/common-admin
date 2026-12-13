@@ -41,6 +41,7 @@ export function useUploadQueueItemFactory() {
       chunkSize: chunkSize,
       currentChunkIndex: 0,
       chunkTotalCount: 0,
+      finishSent: false,
       licenceId: licenceId,
       imagePreview: undefined,
       progress: {
