@@ -138,6 +138,14 @@ describe('a row of the upload queue that has not failed', () => {
     expect(buttons()).toEqual({ cancel: true, refresh: false, remove: false })
   })
 
+  it('that is being sent and whose finish request is sent: it is not offered for a remove once it has waited', async () => {
+    await mountRow(UploadQueueItemStatus.Uploading, { finishSent: true })
+
+    expect(await waits.elapse()).toBe(true)
+
+    expect(buttons()).toEqual({ cancel: false, refresh: true, remove: false })
+  })
+
   it('tells its queue which row to cancel: its position, the row itself and the queue', async () => {
     const item = await mountRow(UploadQueueItemStatus.Uploading)
 

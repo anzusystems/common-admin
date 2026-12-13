@@ -30,9 +30,11 @@ let waits: LongWaits
 let socket: DamSocket
 let wrapper: VueWrapper | undefined
 
-const dialogs: Array<{ name: string; dialog: Component; perRowCancel: boolean }> = [
-  { name: 'the queue dialog of several files', dialog: UploadQueueDialog, perRowCancel: true },
-  { name: 'the dialog of one file', dialog: UploadQueueDialogSingle, perRowCancel: false },
+// The row of the queue dialog starts its twenty-second wait while the file is sent. The sidebar of the dialog of one
+// file starts its wait only once the file is processed, so it has none to let pass while the finish is on its way.
+const dialogs: Array<{ name: string; dialog: Component; perRowCancel: boolean; waitsWhileSent: boolean }> = [
+  { name: 'the queue dialog of several files', dialog: UploadQueueDialog, perRowCancel: true, waitsWhileSent: true },
+  { name: 'the dialog of one file', dialog: UploadQueueDialogSingle, perRowCancel: false, waitsWhileSent: false },
 ]
 
 describe.each(consumerProfiles)('a file being uploaded under the $name', (profile) => {
@@ -102,13 +104,14 @@ describe.each(consumerProfiles)('a file being uploaded under the $name', (profil
   const picture = () => document.body.querySelector<HTMLElement>('.asset-image')!
   const cancelOfRow = () =>
     document.body.querySelector(`.dam-upload-queue__item button[aria-label="${uiText('common.button.cancel')}"]`)
+  const removeOfRow = () => document.body.querySelector('.dam-upload-queue__item [data-cy="button-delete"]')
   const stopQuestion = () => document.body.querySelector<HTMLElement>('[data-cy="delete-panel"]')
   const askToStop = async () => {
     document.body.querySelector<HTMLButtonElement>('.v-toolbar [data-cy="button-close"]')!.click()
     await vi.waitFor(() => expect(stopQuestion()).not.toBeNull())
   }
 
-  describe.each(dialogs)('in $name', ({ dialog, perRowCancel }) => {
+  describe.each(dialogs)('in $name', ({ dialog, perRowCancel, waitsWhileSent }) => {
     it('is no longer offered for a cancel once its finish request is sent, and still counts as being sent', async () => {
       const finish = dam.hold('PATCH', dam.routes.finish)
       await pickOne(dialog)
@@ -121,6 +124,25 @@ describe.each(consumerProfiles)('a file being uploaded under the $name', (profil
       await askToStop()
       expect(stopQuestion()!.textContent).toContain(damText('upload.stopConfirmQuestion'))
       expect(stopQuestion()!.textContent).toContain(damText('upload.stopConfirmProcessing'))
+
+      finish.release()
+      await flushPromises()
+      expect(item().status).toBe(UploadQueueItemStatus.Processing)
+    })
+
+    // A row that has waited twenty seconds offers refresh and remove, and a removed row is dropped like a cancelled one.
+    it('is not offered for a remove while its finish request is on its way, also once it has waited long', async () => {
+      const finish = dam.hold('PATCH', dam.routes.finish)
+      await pickOne(dialog)
+      await vi.waitFor(() => expect(finish.waiting).toHaveLength(1))
+      await flushPromises()
+
+      expect(await waits.elapse()).toBe(waitsWhileSent)
+      await flushPromises()
+
+      expect(item().status).toBe(UploadQueueItemStatus.Uploading)
+      expect(removeOfRow()).toBeNull()
+      expect(cancelOfRow()).toBeNull()
 
       finish.release()
       await flushPromises()
