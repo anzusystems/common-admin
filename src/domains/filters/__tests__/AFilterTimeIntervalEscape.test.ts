@@ -80,4 +80,18 @@ describe('Esc in the dialog of a custom time range', () => {
     expect(filterData.from).toBe(1_440)
     expect(pressed()).toEqual(['true', 'false', 'false', 'false'])
   })
+
+  it('closes only the date picker opened in it', async () => {
+    mountButtons()
+    await flushPromises()
+    await buttons()[3]!.trigger('click')
+    await waitForDialog('[data-cy="button-cancel"]')
+    document.querySelector<HTMLElement>('.a-datetime-picker__calendar-icon')!.click()
+    await expect.poll(() => document.querySelectorAll('.a-datetime-picker-calendar').length).toBe(1)
+
+    await pressEscape()
+
+    await expect.poll(() => document.querySelectorAll('.a-datetime-picker-calendar').length).toBe(0)
+    expect(openDialogs()).toHaveLength(1)
+  })
 })
