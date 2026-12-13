@@ -20,10 +20,7 @@ import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueu
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the upload dialogs and the asset detail does what their close button does. While a file is sent, that button
-// asks first, so Esc asks the same question, and Esc in the question keeps uploading as its cancel does.
-// Once a file is up, Esc leaves an upload dialog open: only the close button drops what is still to save.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the upload dialogs and the asset detail, as `commonDefaults()` makes dialogs persistent.
 useCommonVuetifyPlugins()
 
 const QUEUE = 'dialog-escape'
@@ -101,7 +98,7 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
       attachTo: document.body,
       global: {
         plugins: [pinia],
-        // Parts that ask the DAM for names or regions, or add files, and have nothing to do with Esc.
+        // They ask the DAM or add files.
         stubs: {
           AFormRemoteAutocompleteWithCached: true,
           AssetQueueSelectedSidebar: true,
@@ -143,8 +140,7 @@ describe.each(consumerProfiles)('under the $name', (profile) => {
       chunk.release()
     })
 
-    // The close button drops the queue: its metadata, its "save and apply", the files the widget would get (#88055).
-    // A deliberate click may, a stray Esc that closed a menu just before must not.
+    // Closing drops the metadata and the files for the widget: a click may, a stray Esc must not.
     it('once the file is up: does nothing, so that what can still be saved and handed over stays', async () => {
       await pickOne()
       await vi.waitFor(() => expect(statuses()).toEqual([UploadQueueItemStatus.Processing]))

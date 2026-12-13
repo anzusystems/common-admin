@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { damAsset } from '@/domains/dam/__tests__/support/fakeDam'
 import { assetDetailViewOfAsset } from '@/domains/dam/assetDetail/composables/assetDetailView'
 
-// The picture the asset detail shows of a picture far taller than wide (#88055). The detail of the main file is its
-// rendition 1920 px wide: for a 20×2000 px picture 1920×192000 px, which imageadmin cannot draw.
+// #88055: the asset detail asked imageadmin for a 20×2000 px picture 1920 px wide, which it cannot draw.
 
 const detailOf = (width: number, height: number) =>
   ({

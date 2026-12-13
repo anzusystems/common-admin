@@ -224,7 +224,7 @@ const showRefresh = computed(() => {
   return props.refreshOffered ?? offeredByRow.value
 })
 // Remove comes with refresh, and a failed row gets it at once: nothing else takes such a row out of the queue.
-// Not while the finish request is on its way: the DAM finishes that file anyway, as for a cancel (#88055).
+// Not while its finish request is on its way: the DAM finishes that file anyway (#88055).
 const showRemove = computed(() => {
   if (uploadFinishInFlight(props.item)) return false
   return showRefresh.value || props.item.status === UploadQueueItemStatus.Failed
@@ -270,7 +270,7 @@ watch(
   async (newValue) => {
     if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {
       clearTimeout(refreshTimer.value)
-      // Processing waits anew: a long upload does not make its remove due, as the DAM still finishes the file (#88055).
+      // A long upload must not make the remove of a processing file due: the DAM still finishes it (#88055).
       refreshDue.value = false
       refreshTimer.value = setTimeout(() => {
         if (newValue === UploadQueueItemStatus.Uploading || newValue === UploadQueueItemStatus.Processing) {

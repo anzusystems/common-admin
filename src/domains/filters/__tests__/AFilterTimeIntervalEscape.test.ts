@@ -14,8 +14,7 @@ import type { ValueObjectOption } from '@/shared/types/ValueObject'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the dialog of a custom time range does what its cancel does: closes it and keeps the filter as it was.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the dialog of a custom time range, as `commonDefaults()` makes it persistent.
 useCommonVuetifyPlugins()
 
 let mounted: VueWrapper | null = null

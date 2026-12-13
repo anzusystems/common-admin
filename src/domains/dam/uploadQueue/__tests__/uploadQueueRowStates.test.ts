@@ -146,7 +146,7 @@ describe('a row of the upload queue that has not failed', () => {
     expect(buttons()).toEqual({ cancel: false, refresh: true, remove: false })
   })
 
-  // The DAM still finishes a file it processes, so a remove is offered only once processing has taken long (#88055).
+  // #88055: the DAM finishes a processing file anyway, so a long upload must not make its remove due.
   it('that was sent long and now waits for the server: it waits again before it offers a remove', async () => {
     const item = await mountRow(UploadQueueItemStatus.Uploading)
     await waits.elapse()

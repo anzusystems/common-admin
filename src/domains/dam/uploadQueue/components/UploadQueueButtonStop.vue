@@ -7,7 +7,7 @@ import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 const props = withDefaults(
   defineProps<{
     isUploading: boolean
-    /** Some file is already being processed by the DAM. The question then says that a stop does not undo it. */
+    /** A file is already processing: the question says the DAM finishes it anyway. */
     processing?: boolean
     buttonSize?: number
     dataCy?: string
@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 const dialog = ref(false)
 
-// What the button does, also on Esc in the dialog around it.
+// Also called on Esc in the dialog around the button.
 const ask = () => {
   if (!props.isUploading) {
     emit('confirm')

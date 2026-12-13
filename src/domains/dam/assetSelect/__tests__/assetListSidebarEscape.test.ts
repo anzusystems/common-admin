@@ -19,14 +19,13 @@ import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueu
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// In a narrow window the side panel of the asset list is a dialog. Esc closes it as its X does. The admins make every
-// dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: in a narrow window Esc did nothing in the side panel of the asset list, a persistent dialog there.
 useCommonVuetifyPlugins()
 
 const profile = ugcConfiguration
 const { endPoints, extSystem, licence } = profile
 const QUEUE = 'asset-list-escape'
-// Parts that ask the DAM or the image server, and have nothing to do with Esc.
+// They ask the DAM or imageadmin.
 const STAND_INS = [
   'AssetSelectListBar',
   'AssetSelectListTable',

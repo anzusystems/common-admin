@@ -213,7 +213,7 @@ describe('the components of the DAM upload', () => {
   })
 })
 
-// admin-dam shows the detail picture of a file in its own views, and imageadmin cannot draw it far taller than wide.
+// admin-dam shows the detail picture of a file in its own views.
 describe('the detail picture of a file', () => {
   it('is the very choice the asset detail of the library makes', () => {
     expect(lib.imageDetailLink).toBe(imageDetailLink)

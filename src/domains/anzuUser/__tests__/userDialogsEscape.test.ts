@@ -17,8 +17,7 @@ import { BulkAction } from '@/domains/anzuUser/store/userCrossSystemStore'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the dialogs of the user administration does what their cancel does: closes them, and nothing is written.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the user dialogs, as `commonDefaults()` makes every dialog persistent.
 useCommonVuetifyPlugins()
 
 const notFound = () =>

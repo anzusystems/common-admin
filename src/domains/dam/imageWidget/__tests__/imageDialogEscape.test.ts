@@ -6,8 +6,7 @@ import { DamAssetType } from '@/domains/dam/types/Asset'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the dialog of an image or a medium of a widget does what its X does: tells the widget to close it.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the image and media dialogs of a widget, as `commonDefaults()` makes them persistent.
 useCommonVuetifyPlugins()
 
 vi.mock('@/domains/dam/composables/uploadValidations', async (importOriginal) => ({
@@ -36,7 +35,7 @@ describe('Esc in the dialog of an image of a widget', () => {
   ])('of %s closes it as its X does', async (_what, type) => {
     const dialog = (wrapper = mount(ImageDetailDialogMetadata, {
       attachTo: document.body,
-      // Loading: the form, which asks the DAM, is not there yet.
+      // Loading, so the form that asks the DAM is not there.
       props: { modelValue: true, saving: false, loading: true, type } as never,
       global: { stubs: { AImageWidgetSimple: true, DamAdminAssetLink: true } },
     }))

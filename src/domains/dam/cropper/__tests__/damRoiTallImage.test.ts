@@ -4,12 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { AxiosInstance } from 'axios'
 import { wait } from '@/domains/dam/cropper/__tests__/support/cropperHarness'
 
-/**
- * The region editor ("Fókus") of a picture far taller than wide (#88055).
- * The detail link of a file is its rendition 1920 px wide. For a 20×2000 px picture that is 1920×192000 px, which
- * imageadmin cannot draw: it answers 500 and the editor never opened. Here the dev server stands in for imageadmin.
- * It has the rendition 600 px high of such a picture (6×600 px) and nothing under the size of the detail.
- */
+// #88055: Fókus never opened on a 20×2000 px picture, whose 1920 px wide detail imageadmin answers with a 500.
+// The dev server stands in for imageadmin with only the 600 px high picture (6×600 px).
 
 vi.mock('@/domains/dam/api/damImageRoiApi', () => ({ updateRoi: vi.fn() }))
 vi.mock('@/domains/dam/api/damImageApi', () => ({ fetchImageFile: vi.fn() }))
@@ -88,7 +84,7 @@ describe('the region editor of a picture far taller than wide', () => {
     const { wrapper, host } = await mountRoiSelect()
     const cropper = wrapper.findComponent({ name: 'ACropper' })
 
-    // The cropper is ready once its picture has loaded. A picture that fails to load leaves it without a canvas.
+    // A picture that fails to load leaves the cropper without a canvas, never ready.
     const deadline = Date.now() + 5000
     while (!cropper.emitted('ready')) {
       if (Date.now() > deadline) throw new Error(`the region editor never opened on ${cropper.props('src')}`)

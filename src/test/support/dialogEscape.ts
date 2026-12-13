@@ -2,10 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { expect } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
-/** The dialogs open on the page. */
 export const openDialogs = () => document.querySelectorAll('.v-overlay--active.v-dialog')
 
-/** Waits until a dialog is open whose content matches `selector`. */
 export const waitForDialog = async (selector: string) => {
   await expect.poll(() => document.querySelector(`.v-overlay--active.v-dialog ${selector}`)).not.toBeNull()
 }

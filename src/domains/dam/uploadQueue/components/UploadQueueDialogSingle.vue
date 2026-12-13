@@ -111,7 +111,7 @@ const isUploading = computed(() => {
   return queueTotalCount.value > queueProcessedCount.value
 })
 const stopButton = useTemplateRef<InstanceType<typeof UploadQueueButtonStop>>('stopButton')
-// Closing drops the file. A stray Esc must not drop one still to save or hand over: only the close button does (#88055).
+// Closing drops the file, so a stray Esc must not while it is left to save or hand over (#88055).
 const onEscape = () => {
   if (isDone.value) return
   stopButton.value?.ask()

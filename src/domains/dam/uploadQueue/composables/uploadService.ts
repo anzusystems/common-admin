@@ -297,8 +297,8 @@ export function useUpload(
       meter.lastChunkSent()
       if (stopped()) throw stoppedError()
       finishAttempted = true
-      // From here the DAM finishes the file whatever the row does, so the row offers no cancel (#88055).
-      // The status stays until the finish answers: applications count an uploading row as a file a closed window loses.
+      // The DAM finishes the file from here on, so the row offers no cancel (#88055).
+      // The status stays until it answers: applications guard an uploading row against a closed window.
       queueItem.finishSent = true
       return await requests.finish(queueItem, hash.digest('hex'))
     } catch (error) {

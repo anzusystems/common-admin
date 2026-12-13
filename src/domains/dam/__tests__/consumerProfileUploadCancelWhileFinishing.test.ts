@@ -15,12 +15,8 @@ import UploadQueueDialogSingle from '@/domains/dam/uploadQueue/components/Upload
 import { useUploadQueueDialog } from '@/domains/dam/uploadQueue/composables/useUploadQueueDialog'
 import { useUploadQueuesStore } from '@/domains/dam/uploadQueue/store/uploadQueuesStore'
 
-// A cancel of a file whose last request, the PATCH that finishes it, is on its way (#88055).
-// The DAM finishes such a file whatever the client does next, so neither dialog may offer to undo it:
-// its row offers no cancel, and the stop question says the DAM finishes it. Its status stays "uploading" until the
-// finish answers, because the applications count such a row as a file a closed window would lose.
-// Real dialogs, rows, pictures and queue under each application. The DAM is a recording client that holds the request
-// the case is about. Only long waits are taken out of real time.
+// #88055: a cancel while the finish PATCH was on its way looked done, yet the DAM finished the file.
+// The row stays "uploading" until the finish answers: applications guard such a row against a closed window.
 
 const QUEUE = 'cancel-while-finishing'
 
@@ -30,8 +26,7 @@ let waits: LongWaits
 let socket: DamSocket
 let wrapper: VueWrapper | undefined
 
-// The row of the queue dialog starts its twenty-second wait while the file is sent. The sidebar of the dialog of one
-// file starts its wait only once the file is processed, so it has none to let pass while the finish is on its way.
+// The single-file sidebar starts its twenty-second wait only once the file is processed.
 const dialogs: Array<{ name: string; dialog: Component; perRowCancel: boolean; waitsWhileSent: boolean }> = [
   { name: 'the queue dialog of several files', dialog: UploadQueueDialog, perRowCancel: true, waitsWhileSent: true },
   { name: 'the dialog of one file', dialog: UploadQueueDialogSingle, perRowCancel: false, waitsWhileSent: false },
@@ -86,9 +81,7 @@ describe.each(consumerProfiles)('a file being uploaded under the $name', (profil
       },
       global: {
         plugins: [pinia],
-        // The picture stays real: while a file is sent it has no source, so it asks nothing of the image server.
-        // Stubbed: the inputs that ask the DAM for names, the mass operations, the ways to add files,
-        // and the region editor with its sidebar, which ask the DAM for regions.
+        // They ask the DAM or add files. The picture asks nothing while a file is sent.
         stubs: {
           AFormRemoteAutocompleteWithCached: true,
           AssetQueueSelectedSidebar: true,
@@ -130,7 +123,7 @@ describe.each(consumerProfiles)('a file being uploaded under the $name', (profil
       expect(item().status).toBe(UploadQueueItemStatus.Processing)
     })
 
-    // A row that has waited twenty seconds offers refresh and remove, and a removed row is dropped like a cancelled one.
+    // After twenty seconds a row offers a remove, which drops it like a cancel.
     it('is not offered for a remove while its finish request is on its way, also once it has waited long', async () => {
       const finish = dam.hold('PATCH', dam.routes.finish)
       await pickOne(dialog)

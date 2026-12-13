@@ -8,9 +8,7 @@ import { DamAssetType } from '@/domains/dam/types/Asset'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the asset pickers does what their X does while nothing is picked: closes them. The X forgets the pick and the
-// filters, so with something picked a stray Esc does nothing (#88055). The admins make every dialog persistent
-// (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the asset pickers, as `commonDefaults()` makes them persistent; it must not lose a pick.
 useCommonVuetifyPlugins()
 
 const { reset, selectedCount } = await vi.hoisted(async () => {
@@ -71,7 +69,7 @@ describe.each([
       },
       global: {
         plugins: [createPinia()],
-        // The lists, the filter and the detail ask the DAM, and have nothing to do with Esc.
+        // They ask the DAM.
         stubs: {
           AssetSelectListBar: true,
           AssetSelectFilter: true,

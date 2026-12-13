@@ -8,8 +8,7 @@ import AuthorCreateButton from '@/domains/dam/author/components/AuthorCreateButt
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the dialog that creates an author does what its cancel does: closes it, and nothing is created.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the dialog that creates an author, as `commonDefaults()` makes it persistent.
 useCommonVuetifyPlugins()
 
 const { endPoints, extSystem } = cmsConfiguration

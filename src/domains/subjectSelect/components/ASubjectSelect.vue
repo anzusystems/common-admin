@@ -98,9 +98,8 @@ const onConfirm = () => {
   )
   onClose()
 }
-// The pick as the host sets it on open, once its open handler has run. The host keeps a pick only on confirm and sets
-// it anew on the next open, so a stray Esc loses only what changed since (#88055).
-// Items compare by their id: a table holds the object of its row in place of an equal preselected one.
+// The host sets the pick on open and keeps it only on confirm, so Esc may close a pick unchanged since (#88055).
+// By id: Vuetify's table swaps a preselected object for its own equal row object.
 const pickKeys = () =>
   props.selectedItems.map((item) => {
     const raw = toRaw(item)

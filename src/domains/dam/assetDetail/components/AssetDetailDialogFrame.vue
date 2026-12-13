@@ -32,7 +32,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'close'): void
-  /** Esc, once the toolbar is shown: the parent does what its close button in the toolbar does. */
+  /** Esc while the toolbar is shown: the parent does what its toolbar close does. */
   (e: 'escape'): void
 }>()
 

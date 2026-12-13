@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { imageDetailLink } from '@/domains/dam/assetDetail/utils/imageDetailLink'
 
-// Which picture of a file the asset detail, the upload queue and the region editor ask imageadmin for (#88055).
-// The links have the form the DAM gives them: the admin domain of the file, its size, region 0, and the id of the file.
+// #88055: imageadmin cannot draw the 1920 px wide detail of a picture far taller than wide.
 
 const DETAIL = 'https://imageadmin.test/image/w1920-h0-c0/0193c6f0-0000-7000-8000-000000000001.jpg'
 const BOUND_BY_HEIGHT = 'https://imageadmin.test/image/w0-h600-c0/0193c6f0-0000-7000-8000-000000000001.jpg'

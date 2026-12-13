@@ -11,9 +11,8 @@ import MediaWidgetSimpleDialog from '@/domains/dam/imageWidget/components/MediaW
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in a dialog of the library does what its close or cancel button does. The admins make every dialog persistent
-// (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way: without that, Vuetify would close the
-// dialog itself and these tests would prove nothing.
+// #88055: Esc did nothing in the dialogs of the library, as `commonDefaults()` makes every dialog persistent.
+// Without those defaults Vuetify closes the dialog itself and these tests prove nothing.
 useCommonVuetifyPlugins()
 
 let wrapper: VueWrapper | undefined
@@ -110,7 +109,7 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
           { activator: ({ props }: { props: Record<string, unknown> }) => h('button', { class: 'pick', ...props }) }
         ),
     })
-    // The pager needs the pagination of a datatable around it, and has nothing to do with Esc.
+    // The pager needs a datatable around it.
     wrapper = mount(Host, { attachTo: document.body, global: { stubs: { ADatatablePagination: true } } })
     if (hosted) open.value = true
     else await wrapper.find('.pick').trigger('click')
@@ -123,8 +122,7 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
     if (hosted) expect(open).toHaveProperty('value', false)
   })
 
-  // The host sets the pick on each open, as admin-ugc does from what the article already has, and keeps it only on
-  // confirm. A stray Esc may close that pick unchanged, not one changed since (#88055).
+  // The host sets the pick on each open, as admin-ugc does, and keeps it only on confirm.
   const openPreselected = async () => {
     const selected = ref<Array<{ id: number }>>([])
     const Host = defineComponent({
@@ -174,7 +172,7 @@ describe('Esc in the select dialog of articles, galleries and other subjects', (
     expect(openDialogs()).toHaveLength(1)
   })
 
-  // The table holds the object of its row in place of the preselected one once the user picks it again.
+  // Vuetify's table holds its own row object once the user picks the item again.
   it('closes it with a pick changed and changed back, held by other objects', async () => {
     const selected = await openPreselected()
     selected.value = []

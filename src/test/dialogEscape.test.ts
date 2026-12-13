@@ -1,26 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
-// The admins build Vuetify with `commonDefaults()`, which makes every `VDialog` persistent. Vuetify then closes none on
-// Esc and gives no sign of it, so each dialog of the library says what Esc does: what its close or cancel button does.
-// A dialog whose `persistent` is bound follows Vuetify while it is not persistent.
-// What each one does on Esc is tested by its own component.
+// #88055: `commonDefaults()` makes every `VDialog` persistent, so Vuetify closes none on Esc and says nothing.
+// Each dialog handles Esc or binds `persistent` itself; its own tests say what Esc does.
 const sources = import.meta.glob(['/src/**/*.vue', '!/src/playground/**', '!/src/**/__tests__/**'], {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 
-// Dialogs Esc leaves open, by their file and a part of their tag, and why.
+// Dialogs Esc leaves open, by file and a part of their tag.
 const KEPT_OPEN_BY_ESC: Array<{ file: string; tag: string; why: string }> = [
   {
     file: '/src/domains/collab/components/ACollabManagement.vue',
     tag: 'v-if="approveRequestsToCollab.length"',
-    why: 'Requests of other users to join. It has no cancel: its X does nothing, and its countdown accepts them.',
+    why: 'Join requests of other users: no cancel, its X does nothing, its countdown accepts.',
   },
   {
     file: '/src/domains/collab/components/ACollabManagement.vue',
     tag: 'v-model="approveRequestTakeModerationDialog"',
-    why: 'A request of another user to moderate. It has no cancel: its X does nothing, and only reject answers it.',
+    why: 'A request to moderate: no cancel, its X does nothing, only reject answers it.',
   },
 ]
 

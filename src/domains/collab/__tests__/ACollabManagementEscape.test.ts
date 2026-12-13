@@ -9,8 +9,7 @@ import { CollabStatus } from '@/domains/collab/types/Collab'
 import { useCommonVuetifyPlugins } from '@/test/support/commonVuetify'
 import { clearOverlays, openDialogs, pressEscape, waitForDialog } from '@/test/support/dialogEscape'
 
-// Esc in the collaboration dialogs that have a close button does what it does.
-// The admins make every dialog persistent (`commonDefaults()`), so Vuetify closes none on Esc. Built here the same way.
+// #88055: Esc did nothing in the collaboration dialogs, as `commonDefaults()` makes every dialog persistent.
 useCommonVuetifyPlugins()
 
 const ROOM = 'article.42'

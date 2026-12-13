@@ -982,8 +982,7 @@ describe('a stopped row, in the DAM application', () => {
   })
 })
 
-// The detail of a picture far taller than wide is a rendition imageadmin cannot draw: 1920×192000 px for 20×2000 px.
-// The row and the dialog of one file show its preview, so it is the same picture 600 px high (#88055).
+// #88055: imageadmin cannot draw the detail of a picture far taller than wide, so the preview is 600 px high.
 describe('the preview of a picture far taller than wide', () => {
   const detailOf = (id: string) => ({
     ...previewOf(id),

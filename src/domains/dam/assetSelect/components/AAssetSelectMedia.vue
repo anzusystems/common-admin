@@ -176,7 +176,7 @@ const onConfirm = () => {
   emit('confirm', getSelectedData(props.returnType, getForceTakeOver()))
   onClose()
 }
-// The X forgets the pick and the filters. A stray Esc must not lose a pick, maybe of several pages (#88055).
+// Closing forgets the pick and the filters, so a stray Esc must not (#88055).
 const onEscape = () => {
   if (selectedCount.value > 0) return
   onClose()
