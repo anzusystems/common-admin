@@ -338,6 +338,7 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
     :model-value="true"
     width="auto"
     :min-width="360"
+    @keydown.esc="onDialogClose"
   >
     <VCard>
       <ADialogToolbar @cancel="onDialogClose">

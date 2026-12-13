@@ -160,6 +160,7 @@ const retryFailed = () => {
     v-model="open"
     :max-width="900"
     data-cy="user-metadata-repair-dialog"
+    @keydown.esc="open = false"
   >
     <VCard>
       <ADialogToolbar @cancel="open = false">

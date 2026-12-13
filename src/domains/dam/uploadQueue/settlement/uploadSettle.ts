@@ -16,6 +16,7 @@ import {
   type UploadQueueKey,
 } from '@/domains/dam/types/UploadQueue'
 import { useAssetSuggestions } from '@/domains/dam/uploadQueue/composables/assetSuggestions'
+import { imageDetailLink } from '@/domains/dam/assetDetail/utils/imageDetailLink'
 import {
   UploadRowRole,
   type UploadRowRoleType,
@@ -185,7 +186,7 @@ export function decorateRow(
   row.assetStatus = asset.attributes.assetStatus
   // Only for the main-file row. A slot row would get a preview of another file.
   if (!isNull(row.fileId) && row.fileId !== mainFile.id) return
-  if (mainFile.links?.image_detail) row.imagePreview = mainFile.links.image_detail
+  if (mainFile.links?.image_detail) row.imagePreview = imageDetailLink(mainFile)
   // Skip mass-edit rows and rows that have or had metadata. There these switches are form fields the user may have set.
   // This includes a row that lost its form on failure and gets it back.
   if (!row.canEditMetadata && !hadMetadata && role !== UploadRowRole.MassEdit) {
@@ -527,7 +528,7 @@ export function createUploadSettle(
       row.fileId = file.id
       row.duplicateAssetId = file.asset
       row.mainFileSingleUse = file.flags.singleUse
-      if (file.links?.image_detail) row.imagePreview = file.links.image_detail
+      if (file.links?.image_detail) row.imagePreview = imageDetailLink(file)
     }
   }
 
@@ -592,7 +593,7 @@ export function createUploadSettle(
       row.fileId = originFileId
       row.duplicateAssetId = original.id
       row.assetStatus = original.attributes.assetStatus
-      if (original.mainFile?.links?.image_detail) row.imagePreview = original.mainFile.links.image_detail
+      if (original.mainFile?.links?.image_detail) row.imagePreview = imageDetailLink(original.mainFile)
       row.keywords = [...(original.keywords ?? [])]
       row.authors = [...(original.authors ?? [])]
       row.sources = [...(original.sources ?? [])]

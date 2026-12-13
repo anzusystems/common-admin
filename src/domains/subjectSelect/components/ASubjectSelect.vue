@@ -1,6 +1,6 @@
 <script lang="ts" setup generic="TItem">
-import { computed, onMounted, provide, ref, toRaw, withModifiers } from 'vue'
-import { isNull, isUndefined } from '@/shared/utils/common'
+import { computed, nextTick, onMounted, provide, ref, toRaw, watch, withModifiers } from 'vue'
+import { isNull, isObject, isUndefined } from '@/shared/utils/common'
 import ADialogToolbar from '@/domains/ui/components/ADialogToolbar.vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
@@ -98,6 +98,28 @@ const onConfirm = () => {
   )
   onClose()
 }
+// The host sets the pick on open and keeps it only on confirm, so Esc may close a pick unchanged since (#88055).
+// By id: Vuetify's table swaps a preselected object for its own equal row object.
+const pickKeys = () =>
+  props.selectedItems.map((item) => {
+    const raw = toRaw(item)
+    return isObject(raw) && 'id' in raw ? raw.id : raw
+  })
+let pickOnOpen: unknown[] = []
+watch(
+  dialog,
+  async (open) => {
+    if (!open) return
+    await nextTick()
+    pickOnOpen = pickKeys()
+  },
+  { immediate: true }
+)
+const onEscape = () => {
+  const pick = pickKeys()
+  if (pick.length !== pickOnOpen.length || pick.some((key) => !pickOnOpen.includes(key))) return
+  onClose()
+}
 
 const fetchNextPage = () => {
   emit('fetchNextPage')
@@ -149,6 +171,7 @@ defineExpose({
     fullscreen
     class="subject-select"
     @update:model-value="emit('update:modelValue', $event)"
+    @keydown.esc="onEscape"
   >
     <VCard
       v-if="dialog"

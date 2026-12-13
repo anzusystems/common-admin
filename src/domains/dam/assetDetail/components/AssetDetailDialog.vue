@@ -78,6 +78,7 @@ const toolbarTitle = computed(() => {
     :ext-system="extSystem"
     :config-name="damConfigName"
     @close="closeDialog"
+    @escape="closeDialog"
   >
     <template #title>
       <div>{{ t('common.damImage.asset.detail.sourceSystem') }}: {{ toolbarTitle }}</div>

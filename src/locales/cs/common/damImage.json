@@ -193,6 +193,7 @@
     "titleDone": "Nahrávání ukončeno",
     "stopConfirmQuestion": "Chcete ukončit nahrávání?",
     "stopConfirm": "Zastavit",
+    "stopConfirmProcessing": "Soubory, které se už zpracovávají, DAM stejně dokončí.",
     "onlyOneFile": "Sem lze nahrát jen jeden soubor; použije se první.",
     "metadataJustLoaded": "Některým souborům se právě načetla metadata. Zkontrolujte je a uložte znovu.",
     "limits": {
