@@ -2,7 +2,8 @@ import { type AssetFile, type AssetFileLink, assetFileIsImageFile } from '@/doma
 
 // imageadmin draws only allow-listed sizes. Bound by height, the admin domain has w0-h200 and w0-h600.
 const BOUND_BY_HEIGHT = 600
-// Past four widths tall the 1920 px wide detail is too tall for imageadmin: 1920×192000 px for 20×2000 px.
+// Up to four widths tall the detail keeps photos, scans and phone screenshots as they were. Past about 34 widths the
+// 1920 px wide detail is over the JPEG limit of 65 500 px, which imageadmin cannot draw: 1920×192000 px for 20×2000 px.
 const MAX_HEIGHT_IN_WIDTHS = 4
 // The size in an imageadmin path, before the optional region and quality and the file name.
 const LINK_SIZE = /\/w\d+-h\d+(?=[^/]*\/[^/]+$)/
