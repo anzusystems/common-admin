@@ -2,6 +2,7 @@ import { START_LOCATION, type Router } from 'vue-router'
 import { useAlerts } from '@/domains/system/composables/alerts'
 import { useSentry } from '@/domains/system/composables/sentry'
 import { requestAppReload } from '@/domains/system/systemBar/utils/appReload'
+import { errorText } from '@/shared/error/errorText'
 
 export interface NavigationErrorHandlerOptions {
   /** Runs first on every failure, e.g. to drop an admin's navigation-pending overlay. */
@@ -33,7 +34,7 @@ const safely = (callback: ((error: unknown) => void) | undefined, error: unknown
     callback?.(error)
     return true
   } catch (callbackError) {
-    console.error(callbackError)
+    console.error(errorText(callbackError))
     return false
   }
 }

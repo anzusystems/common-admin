@@ -31,6 +31,10 @@ describe('exports the admins redefined', () => {
     expect(lib.withDamCustomFormElementNameKeys).toBeTypeOf('function')
   })
 
+  it('include the text of an error for the console', () => {
+    expect(lib.errorText(new Error('boom'))).toMatch(/^Error: boom/)
+  })
+
   // An app tearing down its DAM socket needs this export.
   it('include tearing down the DAM notification socket', () => {
     expect(lib.destroyDamNotifications).toBeTypeOf('function')

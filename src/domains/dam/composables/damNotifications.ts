@@ -8,6 +8,7 @@ import {
 } from '@/domains/dam/composables/commonAdminCoreDamOptions'
 import { setDamNotificationsPushAlive } from '@/domains/dam/composables/damNotificationsConnection'
 import { useAlerts } from '@/domains/system/composables/alerts'
+import { errorText } from '@/shared/error/errorText'
 
 const t = commonT
 
@@ -79,7 +80,7 @@ function createDamSocket({ options: notification, configNames }: DamNotification
       // The browser refused the address. For `default` this throws. For other
       // configurations it fails like a socket that gave up, and the page continues.
       if (configNames.includes('default')) throw error
-      console.error('damNotifications: the socket could not be opened', error)
+      console.error('damNotifications: the socket could not be opened', errorText(error))
       warnFailed()
     }
   }

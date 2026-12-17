@@ -25,6 +25,7 @@ import { useAlerts } from '@/domains/system/composables/alerts'
 import { useCommonAdminCollabOptions } from '@/domains/collab/composables/commonAdminCollabOptions'
 import { useSentry } from '@/domains/system/composables/sentry'
 import { isNull } from '@/shared/utils/common'
+import { errorText } from '@/shared/error/errorText'
 
 export function useCollabInit() {
   const { collabOptions } = useCommonAdminCollabOptions()
@@ -98,7 +99,7 @@ export function useCollabInit() {
             collabRoomInfoState.set(room.name, room)
           }
         } catch (error) {
-          console.error('error', error)
+          console.error('error', errorText(error))
         }
       })
       collabSocket.value.on('collabRoomLocksChanged', (room: CollabRoom, locks: CollabRoomLocks | null) => {

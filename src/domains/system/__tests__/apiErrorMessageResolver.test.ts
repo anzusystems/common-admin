@@ -157,7 +157,7 @@ describe('showErrorsDefault with an api error message resolver', () => {
 
     expect(useAlerts().showErrorsDefault(readOnlyRefusal())).toBe(true)
     expect(alertTexts()).toEqual([commonT('common.alert.unknownError')])
-    expect(consoleError).toHaveBeenCalledWith(expect.any(String), failure)
+    expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/^Error: resolver bug\n/))
   })
 
   it("serves the library's own callers too, also those set up before it was registered", async () => {

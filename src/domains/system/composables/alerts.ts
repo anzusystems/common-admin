@@ -15,6 +15,7 @@ import { isInCauseChain } from '@/shared/error/isInCauseChain'
 import { resolveImageSaveErrorMessage } from '@/domains/dam/imageWidget/composables/imageSaveErrors'
 import { extractImageSaveErrorInfo } from '@/domains/dam/imageWidget/composables/imageApiCms'
 import { useSessionEnd } from '@/domains/auth/composables/sessionEnd'
+import { errorText } from '@/shared/error/errorText'
 
 const DEFAULT_DURATION_SECONDS = 3
 // One "sign-in server does not answer" per outage: a page's requests all fail at once.
@@ -48,7 +49,7 @@ const resolveApiErrorMessage = (error: unknown): string | undefined => {
     const message = apiErrorMessageResolver(error)
     return typeof message === 'string' && message.length > 0 ? message : undefined
   } catch (resolverError) {
-    console.error('[showErrorsDefault] The api error message resolver failed:', resolverError)
+    console.error('[showErrorsDefault] The api error message resolver failed:', errorText(resolverError))
     return undefined
   }
 }

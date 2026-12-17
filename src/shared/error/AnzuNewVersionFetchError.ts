@@ -7,7 +7,7 @@ export class AnzuNewVersionFetchError extends AnzuError {
   private originalError: Error | null
 
   constructor(message = '', originalError: Error | null = null) {
-    super(message)
+    super(message, originalError ?? undefined)
     this.name = 'AnzuNewVersionFetchError'
     this.message = message
     this.originalError = originalError
