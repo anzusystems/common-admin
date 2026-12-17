@@ -25,6 +25,7 @@ import {
 } from '@/domains/dam/uploadQueue/settlement/uploadSettlementTypes'
 import { isArray, isNull, isObject, isUndefined } from '@/shared/utils/common'
 import { metadataOfAsset, setMetadataOnServer } from '@/domains/dam/api/damMetadataOnServer'
+import { errorText } from '@/shared/error/errorText'
 
 export interface UploadTrackState {
   queueKey: UploadQueueKey
@@ -518,7 +519,7 @@ export function createUploadSettle(
     try {
       file = await profile.readers.duplicateOriginFile(originFileId, assetType)
     } catch (error) {
-      console.error('uploadQueue: the duplicated file could not be read', error)
+      console.error('uploadQueue: the duplicated file could not be read', errorText(error))
     }
     if (!file || isDisposed()) return
     for (const { row, mark } of marked) {
@@ -659,7 +660,7 @@ export function createUploadSettle(
     try {
       await settleDuplicate(target, originFileId, assetType)
     } catch (error) {
-      console.error('uploadQueue: the duplicate could not be settled', error)
+      console.error('uploadQueue: the duplicate could not be settled', errorText(error))
     }
   }
 

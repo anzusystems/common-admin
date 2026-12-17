@@ -22,6 +22,7 @@ import { AnzuFatalError } from '@/shared/error/AnzuFatalError'
 import { HTTP_STATUS_FORBIDDEN, HTTP_STATUS_UNAUTHORIZED } from '@/shared/statusCodes'
 import { SessionExpiredError } from '@/shared/error/SessionExpiredError'
 import { isInCauseChain } from '@/shared/error/isInCauseChain'
+import { errorText } from '@/shared/error/errorText'
 
 export type ApiErrorContext = {
   system: string
@@ -59,7 +60,7 @@ export const USER_PROBE_ENTITY = 'anzuUserProbe'
 /** Default error reporting. Exported so tests can restore it. */
 export const defaultApiErrorLogger: ApiErrorLogger = (error, context) => {
   if (context.status === 404 && context.entity === USER_PROBE_ENTITY) return
-  console.error('Api error: ' + (context.url ?? ''), error)
+  console.error('Api error: ' + (context.url ?? ''), errorText(error))
 }
 
 let logger: ApiErrorLogger | null = defaultApiErrorLogger
