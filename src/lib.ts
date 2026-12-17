@@ -818,7 +818,7 @@ import {
 import AUserTabsShell from '@/domains/anzuUser/components/AUserTabsShell.vue'
 import AUserOtherSystemsTable from '@/domains/anzuUser/components/AUserOtherSystemsTable.vue'
 import AUserMissingAccount from '@/domains/anzuUser/components/AUserMissingAccount.vue'
-import { OTHER_SYSTEMS_TAB, type UserSystemTab } from '@/domains/anzuUser/utils/userTabs'
+import { OTHER_SYSTEMS_TAB, type UserExtraTab, type UserSystemTab } from '@/domains/anzuUser/utils/userTabs'
 import {
   useUserCreateFromSource,
   type UseUserCreateFromSourceOptions,
@@ -1610,6 +1610,7 @@ export {
   AUserMissingAccount,
   OTHER_SYSTEMS_TAB,
   type UserSystemTab,
+  type UserExtraTab,
   useUserCreateFromSource,
   type UseUserCreateFromSourceOptions,
   USER_PROBE_ENTITY,
@@ -1731,7 +1732,10 @@ export type {
   FetchOwnUserAdminConfigParams,
   UserAdminConfigOwn,
 } from '@/domains/filters/bookmarks/api/userAdminConfigApi'
-export { useDatatableSidePanel } from '@/domains/filters/datatable/composables/useDatatableSidePanel'
+export {
+  useDatatableSidePanel,
+  DATATABLE_SIDE_PANEL_DEFAULT_WIDTHS,
+} from '@/domains/filters/datatable/composables/useDatatableSidePanel'
 export type {
   DatatableSidePanelWidth,
   UseDatatableSidePanelOptions,

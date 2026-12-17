@@ -10,11 +10,12 @@ export interface DatatableSidePanelWidth {
 export interface UseDatatableSidePanelOptions {
   /** Narrower windows get no panel; a row click should open the record's detail instead. Default 1000. */
   minWindowWidth?: number
-  /** Panel width by window width. Default (also for an empty list) 480 from 1800, 420 from 1500, 360 below. */
+  /** Panel width by window width. Default (also for an empty list) `DATATABLE_SIDE_PANEL_DEFAULT_WIDTHS`. */
   widths?: DatatableSidePanelWidth[]
 }
 
-const DEFAULT_WIDTHS: DatatableSidePanelWidth[] = [
+/** Panel width by window width when `widths` is not given. Given `widths` replace it whole, so extend it. */
+export const DATATABLE_SIDE_PANEL_DEFAULT_WIDTHS: readonly DatatableSidePanelWidth[] = [
   { from: 1800, width: 480 },
   { from: 1500, width: 420 },
   { from: 0, width: 360 },
@@ -25,7 +26,8 @@ const DEFAULT_WIDTHS: DatatableSidePanelWidth[] = [
  */
 export function useDatatableSidePanel<TId = number>(options: UseDatatableSidePanelOptions = {}) {
   const minWindowWidth = options.minWindowWidth ?? 1000
-  const widths = [...(options.widths?.length ? options.widths : DEFAULT_WIDTHS)].sort((a, b) => b.from - a.from)
+  const configured = options.widths?.length ? options.widths : DATATABLE_SIDE_PANEL_DEFAULT_WIDTHS
+  const widths = [...configured].sort((a, b) => b.from - a.from)
   const { width: windowWidth } = useWindowSize()
 
   const selectedId = ref<TId | null>(null) as Ref<TId | null>
