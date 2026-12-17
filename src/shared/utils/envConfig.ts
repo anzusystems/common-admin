@@ -1,3 +1,5 @@
+import { errorText } from '@/shared/error/errorText'
+
 const navigatorLanguage = (): string =>
   navigator.languages?.length
     ? navigator.languages[0]!
@@ -47,7 +49,7 @@ export async function startWithEnvConfig<T extends object>(
     apply((await fetchEnvConfig(options.url ?? '/config.json')) as T)
   } catch (error) {
     showFatalError()
-    console.error(error)
+    console.error(errorText(error))
     return
   }
   try {
@@ -55,6 +57,6 @@ export async function startWithEnvConfig<T extends object>(
   } catch (error) {
     showFatalError()
     if (typeof reportError === 'function') reportError(error)
-    else console.error(error)
+    else console.error(errorText(error))
   }
 }

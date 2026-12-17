@@ -50,5 +50,7 @@ describe('Acl whose check throws', () => {
     const aclWarnings = warn.mock.calls.filter(([message]) => String(message).startsWith('[Acl]'))
     expect(aclWarnings).toHaveLength(1)
     expect(String(aclWarnings[0]![0])).toContain('brick_menu_edit')
+    // The error as text: the console keeps its arguments, and the stack of this one holds the rendering components.
+    expect(aclWarnings[0]!.every((part) => typeof part === 'string')).toBe(true)
   })
 })

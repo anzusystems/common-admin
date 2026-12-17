@@ -1,4 +1,5 @@
 import type * as SentryType from '@sentry/vue'
+import { errorText } from '@/shared/error/errorText'
 
 interface SentryContext {
   extra?: Record<string, any>
@@ -31,7 +32,7 @@ export function useSentry(component = 'common-admin') {
       try {
         send(sentry)
       } catch (e) {
-        console.debug('Sentry logging failed', e)
+        console.debug('Sentry logging failed', errorText(e))
       }
     })
   }
@@ -45,7 +46,7 @@ export function useSentry(component = 'common-admin') {
   })
 
   const logError = (error: Error, context?: SentryContext): void => {
-    console.error(consoleLabel, error)
+    console.error(consoleLabel, errorText(error))
 
     report((sentry) => sentry.captureException(error, taggedContext(context)))
   }
