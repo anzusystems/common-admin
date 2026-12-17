@@ -3,8 +3,6 @@ import * as Sentry from '@sentry/vue'
 import type { ErrorEvent } from '@sentry/vue'
 import { useSentry } from '@/domains/system/composables/sentry'
 
-// Sentry's console breadcrumb keeps the arguments of the last hundred console calls, as the console itself does:
-// an error object there would keep the page it failed on (#86413).
 const events: ErrorEvent[] = []
 beforeAll(() => {
   Sentry.init({

@@ -31,7 +31,6 @@ describe('exports the admins redefined', () => {
     expect(lib.withDamCustomFormElementNameKeys).toBeTypeOf('function')
   })
 
-  // The admins log their own failed requests as text too: an error object in the console keeps its page (#86413).
   it('include the text of an error for the console', () => {
     expect(lib.errorText(new Error('boom'))).toMatch(/^Error: boom/)
   })
