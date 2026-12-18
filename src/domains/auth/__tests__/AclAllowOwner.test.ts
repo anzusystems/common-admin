@@ -50,5 +50,6 @@ describe('Acl whose check throws', () => {
     const aclWarnings = warn.mock.calls.filter(([message]) => String(message).startsWith('[Acl]'))
     expect(aclWarnings).toHaveLength(1)
     expect(String(aclWarnings[0]![0])).toContain('brick_menu_edit')
+    expect(aclWarnings[0]!.every((part) => typeof part === 'string')).toBe(true)
   })
 })

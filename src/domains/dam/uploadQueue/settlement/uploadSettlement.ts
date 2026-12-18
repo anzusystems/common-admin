@@ -40,6 +40,7 @@ import type {
   UploadSettlementTarget,
 } from '@/domains/dam/uploadQueue/settlement/uploadSettlementTypes'
 import { isNull, isUndefined } from '@/shared/utils/common'
+import { errorText } from '@/shared/error/errorText'
 
 interface TrackedRow {
   queueKey: UploadQueueKey
@@ -320,7 +321,7 @@ export function createUploadSettlement(profile: UploadSettlementProfile): Upload
       } catch (error) {
         // One asset that fails to write does not end the tick. Other
         // assets and the counts and texts of every row continue.
-        console.error('uploadQueue: a read asset could not be written', error)
+        console.error('uploadQueue: a read asset could not be written', errorText(error))
       }
     }
     if (!goesOn()) return
@@ -382,7 +383,7 @@ export function createUploadSettlement(profile: UploadSettlementProfile): Upload
       try {
         await applySlotFile(tracked, slotFiles, startedAt)
       } catch (error) {
-        console.error('uploadQueue: a read slot file could not be written', error)
+        console.error('uploadQueue: a read slot file could not be written', errorText(error))
       }
     }
   }
@@ -635,7 +636,7 @@ export function createUploadSettlement(profile: UploadSettlementProfile): Upload
       if (isDisposed()) return
       fetchCaches()
     } catch (error) {
-      console.error('uploadQueue: the asset of a notification could not be settled', error)
+      console.error('uploadQueue: the asset of a notification could not be settled', errorText(error))
     } finally {
       releaseWaiters(read)
     }
@@ -757,7 +758,7 @@ export function createUploadSettlement(profile: UploadSettlementProfile): Upload
           return settle.settleKnownDuplicate(target, event.originAssetFile ?? null, event.assetType ?? null)
       }
     } catch (error) {
-      console.error('uploadQueue: the notification could not be settled', error)
+      console.error('uploadQueue: the notification could not be settled', errorText(error))
     }
     return Promise.resolve()
   }

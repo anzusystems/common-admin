@@ -22,6 +22,7 @@ import type {
 } from '@/domains/dam/types/DamConfig'
 import { cloneDeep, isNull, isUndefined } from '@/shared/utils/common'
 import type { AxiosInstance } from 'axios'
+import { errorText } from '@/shared/error/errorText'
 
 // Asset types whose custom fields failed to load while other reads succeeded, keyed by the stored config object.
 // Those types stay `[]` in the store and are re-read where needed.
@@ -43,7 +44,7 @@ export function useDamConfigState(client: undefined | (() => AxiosInstance) = un
   const endPoints = () => damEndPointsOf(name)
 
   function onConfigError(error: Error) {
-    console.error(error)
+    console.error(errorText(error))
   }
 
   function loadDamPubConfig() {
@@ -284,7 +285,7 @@ export function useDamConfigState(client: undefined | (() => AxiosInstance) = un
   ): Promise<DamConfigLicenceExtSystemReturnType[]> {
     const promises = licences.map((licence) =>
       getOrLoadDamConfigExtSystemByLicence(licence).catch((error) => {
-        console.error(`Error fetching licence ${licence}:`, error)
+        console.error(`Error fetching licence ${licence}:`, errorText(error))
         return undefined
       })
     )
@@ -320,7 +321,7 @@ export function useDamConfigState(client: undefined | (() => AxiosInstance) = un
         }
         damConfigStore.damConfigLicenceExtSystem.set(licence, foundLicenceConfig)
       } catch (error) {
-        console.error(`Error fetching asset licence for ${licence}:`, error)
+        console.error(`Error fetching asset licence for ${licence}:`, errorText(error))
         return undefined
       }
     }
@@ -332,7 +333,7 @@ export function useDamConfigState(client: undefined | (() => AxiosInstance) = un
         await loadDamConfigExtSystem(foundLicenceConfig.extSystem)
         foundExtSystemConfig = damConfigStore.damConfigExtSystem.get(foundLicenceConfig.extSystem)
       } catch (error) {
-        console.error(`Error loading extension system ${foundLicenceConfig.extSystem}:`, error)
+        console.error(`Error loading extension system ${foundLicenceConfig.extSystem}:`, errorText(error))
         return undefined
       }
     }
@@ -363,7 +364,7 @@ export function useDamConfigState(client: undefined | (() => AxiosInstance) = un
       })
       return licenceRes.extSystem
     } catch (error) {
-      console.error(`Error fetching asset licence for ${licence}:`, error)
+      console.error(`Error fetching asset licence for ${licence}:`, errorText(error))
       return null
     }
   }

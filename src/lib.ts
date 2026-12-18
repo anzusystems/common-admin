@@ -552,6 +552,8 @@ import {
 import { AuthUnavailableError } from '@/shared/error/AuthUnavailableError'
 import { SessionExpiredError } from '@/shared/error/SessionExpiredError'
 import { isInCauseChain } from '@/shared/error/isInCauseChain'
+import { errorText } from '@/shared/error/errorText'
+import { installErrorText } from '@/shared/error/installErrorText'
 import { type BreadcrumbItem, type Breadcrumbs, defineBreadcrumbs } from '@/domains/system/composables/breadcrumbs'
 import { type DamConfigStore, useDamConfigStore, useDamConfigStoreOf } from '@/domains/dam/config/store/damConfigStore'
 import ADamAuthorFilterRemoteAutocomplete from '@/domains/dam/author/components/DamAuthorFilterRemoteAutocomplete.vue'
@@ -979,6 +981,8 @@ export {
   createRefreshRequestInterceptor,
   createRefreshSession,
   isInCauseChain,
+  errorText,
+  installErrorText,
   type RefreshResult,
   SessionExpiredError,
   broadcastSessionEnd,

@@ -50,6 +50,27 @@ describe('default api error logger and the user probe', () => {
     expect(consoleError.mock.calls.filter(([m]) => String(m).startsWith('Api error'))).toEqual([])
   })
 
+  it('writes the url and the error as text, not the error object', () => {
+    setApiErrorLogger(defaultApiErrorLogger)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const context = { system: 'dam', entity: 'assetLicence', url: 'https://dam.example/adm/v1/asset-licence/100000' }
+    const failure = Object.assign(new Error('Request failed with status code 500'), {
+      isAxiosError: true,
+      config: { method: 'get', url: '/adm/v1/asset-licence/100000' },
+      response: { status: 500, data: {} },
+    })
+
+    report(mapApiError(failure, context), context)
+
+    expect(consoleError).toHaveBeenCalledOnce()
+    const [prefix, text] = consoleError.mock.calls[0]!
+    expect(prefix).toBe('Api error: https://dam.example/adm/v1/asset-licence/100000')
+    expect(text).toBeTypeOf('string')
+    expect(text).toMatch(/^AnzuApiAxiosError: API request failed\n/)
+    expect(text).toContain('Caused by: Error: Request failed with status code 500')
+    expect(text).toContain('request: GET /adm/v1/asset-licence/100000, status 500')
+  })
+
   it('does not write an "Api error" for a request the refresh stopped because the session is gone', () => {
     setApiErrorLogger(defaultApiErrorLogger)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)

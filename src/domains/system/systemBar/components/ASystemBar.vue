@@ -7,6 +7,7 @@ import { isUndefined } from '@/shared/utils/common'
 import { AnzuNewVersionFetchError, isAnzuNewVersionFetchError } from '@/shared/error/AnzuNewVersionFetchError'
 import { useUserActivity } from '@/domains/system/composables/useUserActivity'
 import { useSystemBar } from '@/domains/system/systemBar/composables/systemBar'
+import { errorText } from '@/shared/error/errorText'
 
 const props = withDefaults(
   defineProps<{
@@ -93,11 +94,11 @@ const { pause, resume } = useIntervalFn(() => {
       if (consecutiveFailures >= CONSECUTIVE_FAILURE_ALERT_THRESHOLD && !alertedForCurrentOutage) {
         alertedForCurrentOutage = true
         // One signal per outage — ops can alert on this; resets on the next successful poll.
-        console.error(`[ASystemBar] Version check failed ${consecutiveFailures} consecutive times:`, error)
+        console.error(`[ASystemBar] Version check failed ${consecutiveFailures} consecutive times:`, errorText(error))
       }
       return
     }
-    console.warn(error)
+    console.warn(errorText(error))
   })
 }, props.checkInterval)
 
@@ -124,7 +125,7 @@ const checkNewVersionWithRetry = (attempt = 1, maxAttempts = 3) => {
       ) {
         checkNewVersionWithRetry(attempt + 1, maxAttempts)
       } else {
-        console.error('Version check failed:', error)
+        console.error('Version check failed:', errorText(error))
       }
     }
   }, delay)

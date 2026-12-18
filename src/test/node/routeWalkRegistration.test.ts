@@ -273,4 +273,19 @@ describe('defineRouteWalkBoot', { timeout: 30_000 }, () => {
       /^failed: uncaught errors while booting/
     )
   })
+
+  it('fails an app whose uncaught error or Vue error installErrorText wrote', async () => {
+    expect(
+      await boot(
+        app(
+          'Dashboard',
+          `addEventListener('error', (event) => { event.preventDefault(); console.error('Uncaught ' + event.error.stack) });
+           throw new Error('no config')`
+        )
+      )
+    ).toMatch(/^failed: uncaught errors while booting.*Uncaught Error: no config/s)
+    expect(await boot(app('Dashboard', `console.error('Vue error (mounted hook):', 'Error: no config')`))).toMatch(
+      /^failed: uncaught errors while booting.*Vue error \(mounted hook\)/s
+    )
+  })
 })
