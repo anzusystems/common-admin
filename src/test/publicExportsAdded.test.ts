@@ -33,6 +33,7 @@ describe('exports the admins redefined', () => {
 
   it('include the text of an error for the console', () => {
     expect(lib.errorText(new Error('boom'))).toMatch(/^Error: boom/)
+    expect(lib.installErrorText).toBeTypeOf('function')
   })
 
   // An app tearing down its DAM socket needs this export.
