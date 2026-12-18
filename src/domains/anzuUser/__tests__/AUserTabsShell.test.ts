@@ -150,8 +150,8 @@ describe('AUserTabsShell', () => {
     expect(tab(wrapper, 'cms').attributes('aria-selected')).toBe('false')
   })
 
-  it('selects an extra tab on its page', async () => {
-    const wrapper = await mountShell('/users/42/extra', { extraTabs, active: 'extra' })
+  it('selects an extra tab by `active` when the page has another query than its link', async () => {
+    const wrapper = await mountShell('/users/42/extra?from=cms', { extraTabs, active: 'extra' })
 
     expect(tab(wrapper, 'extra').attributes('aria-selected')).toBe('true')
     expect(tab(wrapper, 'cms').attributes('aria-selected')).toBe('false')

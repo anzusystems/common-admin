@@ -11,7 +11,7 @@ export interface UseDatatableSidePanelOptions {
   /** Narrower windows get no panel; a row click should open the record's detail instead. Default 1000. */
   minWindowWidth?: number
   /** Panel width by window width. Default (also for an empty list) `DATATABLE_SIDE_PANEL_DEFAULT_WIDTHS`. */
-  widths?: DatatableSidePanelWidth[]
+  widths?: readonly DatatableSidePanelWidth[]
 }
 
 /** Panel width by window width when `widths` is not given. Given `widths` replace it whole, so extend it. */
