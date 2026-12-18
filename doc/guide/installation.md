@@ -158,6 +158,8 @@ export const loadEnvConfig = (callback: () => void | Promise<void>) => startWith
 
 `startWithEnvConfig(apply, start)` fetches `/config.json` past any cache (`url` option for another path), checks the response and hands the config to `apply`, then runs `start`, the admin's start-up (`createApp`, plugins, `mount`). When either fails, `#app` shows the fatal error; a failed start also goes to `reportError`, so an error handler already installed (Sentry's) reports it.
 
+Call `installErrorText(app)` in `start` right after `Sentry.init` (before it, Sentry reports the components' errors as handled), so errors reach the console as text and do not keep their page in memory.
+
 ### App shell
 
 ```vue
