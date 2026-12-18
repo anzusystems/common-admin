@@ -474,6 +474,10 @@ export function defineRouteWalkBoot({ test, expect }, options) {
     /** @type {string[]} */
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    // `installErrorText` turns uncaught errors, and a component's error Vue throws in development, into these lines.
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /^(Uncaught |Vue error \()/.test(message.text())) errors.push(message.text())
+    })
     await options.login(page)
     await page.goto('/')
     // The start-up loader is a `main` too, without text: wait for a page that says something.
