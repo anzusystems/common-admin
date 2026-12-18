@@ -474,7 +474,7 @@ export function defineRouteWalkBoot({ test, expect }, options) {
     /** @type {string[]} */
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
-    // `installErrorText` turns uncaught errors, and a component's error Vue throws in development, into these lines.
+    // `installErrorText` writes these instead of a pageerror.
     page.on('console', (message) => {
       if (message.type() === 'error' && /^(Uncaught |Vue error \()/.test(message.text())) errors.push(message.text())
     })

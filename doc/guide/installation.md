@@ -158,7 +158,7 @@ export const loadEnvConfig = (callback: () => void | Promise<void>) => startWith
 
 `startWithEnvConfig(apply, start)` fetches `/config.json` past any cache (`url` option for another path), checks the response and hands the config to `apply`, then runs `start`, the admin's start-up (`createApp`, plugins, `mount`). When either fails, `#app` shows the fatal error; a failed start also goes to `reportError`, so an error handler already installed (Sentry's) reports it.
 
-Call `installErrorText(app)` in `start`, right after `Sentry.init`: errors from components, uncaught errors and unhandled rejections then reach the console as text, which does not keep the page they failed on. It wraps the error handler Sentry set on the app; called before `Sentry.init`, Sentry would report the components' errors as handled.
+Call `installErrorText(app)` in `start` right after `Sentry.init` (before it, Sentry reports the components' errors as handled), so errors reach the console as text and do not keep their page in memory.
 
 ### App shell
 
