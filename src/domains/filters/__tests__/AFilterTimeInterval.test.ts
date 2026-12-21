@@ -86,6 +86,13 @@ describe('AFilterTimeInterval', () => {
     expect(filterSelected.value.get('from')?.[0].title).toContain('-')
   })
 
+  it('shows a range without an end as open from its start, not as ending now', async () => {
+    const { filterSelected } = mountFilter(FROM, null)
+    await flushPromises()
+
+    expect(filterSelected.value.get('from')?.[0].title.endsWith(`: ${dayjs(FROM).format('DD.MM.YYYY HH:mm')} -`)).toBe(true)
+  })
+
   it('keeps showing the window after clearing, because clearing restores the default', async () => {
     const { filterData, filterSelected } = mountFilter(FROM, UNTIL)
     await flushPromises()

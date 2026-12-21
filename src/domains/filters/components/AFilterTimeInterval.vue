@@ -91,7 +91,9 @@ const dialogData = ref<{ from: DatetimeUTCNullable; until: DatetimeUTCNullable }
   until: untilNow(),
 })
 const displayFromTo = ref(false)
-const rangeText = computed(() => dateTimePretty(dialogData.value.from) + ' - ' + dateTimePretty(dialogData.value.until))
+const rangeText = computed(() =>
+  (dateTimePretty(dialogData.value.from) + ' - ' + dateTimePretty(dialogData.value.until)).trim()
+)
 
 const { v$ } = useFilterTimeIntervalValidators(dialogData)
 
@@ -182,10 +184,10 @@ const syncDisplayToValue = (newValue: AllowedFilterValues) => {
   }
   const found = getTimeIntervalOption(newValue as TimeIntervalToolsValue)
   const filterDataUntil = filterData[props.nameUntil]
-  if (!found && isDatetimeUTC(newValue) && isDatetimeUTC(filterDataUntil)) {
+  if (!found && isDatetimeUTC(newValue)) {
     modelInternal.value = TimeIntervalSpecialOptions.Custom
     dialogData.value.from = newValue
-    dialogData.value.until = filterDataUntil
+    dialogData.value.until = isDatetimeUTC(filterDataUntil) ? filterDataUntil : null
     displayFromTo.value = true
   }
   if (found) {
