@@ -6,7 +6,7 @@ import AUnsavedConfirmDialog from '@/domains/unsavedGuard/components/AUnsavedCon
 import { useUnsavedChangesGuard } from '@/domains/unsavedGuard/composables/useUnsavedChangesGuard'
 import type { AnyUserSystemDescriptor } from '@/domains/anzuUser/composables/userSystemDescriptor'
 import { UserSystemRefreshHookKey, type UserSystemRefreshHook } from '@/domains/anzuUser/composables/userSystemProbe'
-import { OTHER_SYSTEMS_TAB, type UserSystemTab } from '@/domains/anzuUser/utils/userTabs'
+import { OTHER_SYSTEMS_TAB, type UserExtraTab, type UserSystemTab } from '@/domains/anzuUser/utils/userTabs'
 import { isUndefined } from '@/shared/utils/common'
 
 const props = withDefaults(
@@ -16,9 +16,15 @@ const props = withDefaults(
      * Each links to that system's user page in the page's mode (detail or edit); the admin decides which are shown.
      */
     tabs: UserSystemTab[]
+    /**
+     * Pages of the user that are not a system, drawn in this order after `tabs` and before the other-systems tab.
+     * Their page passes the tab's `value` as `active`. The caller keeps each `value` apart from the systems and
+     * `OTHER_SYSTEMS_TAB`. They never show the unsaved-changes dot: their page has no user form.
+     */
+    extraTabs?: UserExtraTab[] | undefined
     /** The "other systems" page. Without it the tab is not drawn. */
     otherSystemsTo?: RouteLocationRaw | undefined
-    /** The tab of the page shown: a system of `tabs` or `OTHER_SYSTEMS_TAB`. */
+    /** The tab of the page shown: a system of `tabs`, a `value` of `extraTabs` or `OTHER_SYSTEMS_TAB`. */
     active: string
     /** For the tab labels. */
     descriptors: AnyUserSystemDescriptor[]
@@ -36,6 +42,7 @@ const props = withDefaults(
     unsavedChanges?: boolean
   }>(),
   {
+    extraTabs: () => [],
     otherSystemsTo: undefined,
     refreshHook: undefined,
     unsavedChanges: false,
@@ -83,6 +90,16 @@ if (!isUndefined(props.refreshHook)) provide(UserSystemRefreshHookKey, props.ref
           icon="mdi-circle"
           data-cy="user-tab-unsaved"
         />
+      </VTab>
+      <VTab
+        v-for="tab in extraTabs"
+        :key="tab.value"
+        :value="tab.value"
+        :to="tab.to"
+        exact
+        :data-cy="`user-tab-${tab.value}`"
+      >
+        {{ tab.title }}
       </VTab>
       <VTab
         v-if="!isUndefined(otherSystemsTo)"
