@@ -102,7 +102,7 @@ describe('the save of a region in the cropper, with the panel of the regions bes
 
     await commit(cropper)
     expect(refreshOffered()).toBe(false)
-    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
     await flushPromises()
 
     expect(useImageRoiStore().loader).toBe(false)

@@ -74,7 +74,7 @@ describe('the read of the file after a region is saved', () => {
     let answer!: (read: AssetFileImage) => void
     vi.mocked(fetchImageFile).mockImplementation(() => new Promise((resolve) => (answer = resolve)))
     const store = await savedOnA()
-    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
 
     store.setImageFile(file('file-b', 'of slot b'))
     answer(file('file-a', 'redrawn'))
@@ -116,7 +116,7 @@ describe('the read of the file after a region is saved', () => {
     const cropper = wrapper!.findComponent(ACropper)
     const src = cropper.props('src')
     expect(src).toContain('?manipulated=before')
-    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
     expect(wrapper!.findComponent(ACropper).vm.$.uid).toBe(cropper.vm.$.uid)
 
     answer(file('file-a', 'redrawn'))
@@ -150,7 +150,7 @@ describe('the read of the file after a region is saved', () => {
     let answer!: (read: AssetFileImage) => void
     vi.mocked(fetchImageFile).mockImplementation(() => new Promise((resolve) => (answer = resolve)))
     const store = await savedOnA()
-    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
 
     store.setImageFile(file('file-a', 'rotated'))
     answer(file('file-a', 'redrawn before the rotation'))

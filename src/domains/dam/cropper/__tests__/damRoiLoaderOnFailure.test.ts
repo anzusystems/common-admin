@@ -79,7 +79,7 @@ describe('ROI loaders on a failed request', () => {
     // The cropper stays for its save and read. The store's loader stays as the panel set it.
     expect(wrapper.findComponent(ACropper).exists()).toBe(true)
     // The reload waits 2 s after the save.
-    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
     await flushPromises()
 
     expect(roiStore.loader).toBe(false)

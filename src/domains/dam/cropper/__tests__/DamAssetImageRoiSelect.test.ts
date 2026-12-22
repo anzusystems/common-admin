@@ -243,7 +243,7 @@ describe('DamAssetImageRoiSelect', () => {
       answers.shift()!()
 
       // The read after the save brings a new `manipulatedAt`. The picture already loaded stays.
-      await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1), { timeout: 4000 })
+      await vi.waitFor(() => expect(fetchImageFile).toHaveBeenCalledTimes(1))
       await wait(100)
       expect(view.roiStore.imageFile?.manipulatedAt).toBe('2026-01-01T00:00:05.000Z')
       expect(view.host.querySelector('cropper-canvas')).toBe(canvas)
