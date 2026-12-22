@@ -35,11 +35,6 @@ $sidebar-right-width: 300px;
     padding: 6px 8px;
     border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 
-    // One row that scrolls sideways, so the label stays beside its values.
-    .a-selected-filters {
-      flex-wrap: nowrap;
-    }
-
     &:not(:has(.a-selected-filters)) {
       display: none;
     }

@@ -116,7 +116,6 @@ const clickClose = (name: string, optionValue: number | string) => {
 .a-selected-filters {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   background: #f5f5f5;
   border-radius: 20px;
   padding: 4px 4px 4px 12px;
