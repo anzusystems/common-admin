@@ -77,6 +77,11 @@
     overflow: hidden !important;
   }
 
+  // Vuetify's 12px equals the font size, so the lines of a longer hint touch.
+  .v-messages__message {
+    line-height: 16px;
+  }
+
   .v-label-opacity-disabled .v-label {
     opacity: 1;
   }

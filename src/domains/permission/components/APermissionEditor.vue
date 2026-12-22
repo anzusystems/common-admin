@@ -141,7 +141,10 @@ const getGrantOrigin = (subject: string, action: string) => {
 <template>
   <VCard :loading="loadingPermissionConfig">
     <VCardText>
-      <VTable v-if="isPermissionConfigInitialized">
+      <VTable
+        v-if="isPermissionConfigInitialized"
+        class="a-permission-editor"
+      >
         <thead>
           <tr>
             <th>{{ t('common.anzuUser.table.grants') }}</th>
@@ -202,3 +205,32 @@ const getGrantOrigin = (subject: string, action: string) => {
     </VCardText>
   </VCard>
 </template>
+
+<style lang="scss">
+// Below 600px the three columns do not fit, so the name of a permission takes a line of its own.
+@media (width < 600px) {
+  .a-permission-editor.v-table > .v-table__wrapper > table {
+    thead {
+      display: none;
+    }
+
+    tbody > tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-block: 8px;
+      border-bottom: thin solid rgb(var(--v-border-color), var(--v-border-opacity));
+
+      > td {
+        height: auto;
+        padding-block: 4px;
+        border-bottom: 0;
+
+        &:first-child {
+          flex: 1 1 100%;
+        }
+      }
+    }
+  }
+}
+</style>

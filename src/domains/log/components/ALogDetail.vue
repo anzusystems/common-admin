@@ -16,31 +16,46 @@ const { t } = useI18n()
   <VRow>
     <VCol>
       <VRow>
-        <VCol cols="3">
+        <VCol
+          cols="6"
+          sm="3"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.id') }}
           </h4>
           {{ log.id }}
         </VCol>
-        <VCol cols="3">
+        <VCol
+          cols="6"
+          sm="3"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.levelName') }}
           </h4>
           <ALogLevelChip :level="log.levelName" />
         </VCol>
-        <VCol cols="2">
+        <VCol
+          cols="6"
+          sm="2"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.userId') }}
           </h4>
           {{ log.context.userId }}
         </VCol>
-        <VCol cols="2">
+        <VCol
+          cols="6"
+          sm="2"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.appVersion') }}
           </h4>
           {{ log.context.appVersion }}
         </VCol>
-        <VCol cols="2">
+        <VCol
+          cols="6"
+          sm="2"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.requestOriginAppVersion') }}
           </h4>
@@ -48,19 +63,28 @@ const { t } = useI18n()
         </VCol>
       </VRow>
       <VRow>
-        <VCol cols="4">
+        <VCol
+          cols="12"
+          sm="4"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.contextId') }}
           </h4>
           {{ log.context.contextId }}
         </VCol>
-        <VCol cols="4">
+        <VCol
+          cols="12"
+          sm="4"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.ip') }}
           </h4>
           {{ log.context.ip }}
         </VCol>
-        <VCol cols="4">
+        <VCol
+          cols="12"
+          sm="4"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.datetime') }}
           </h4>
@@ -76,13 +100,19 @@ const { t } = useI18n()
         </VCol>
       </VRow>
       <VRow>
-        <VCol cols="6">
+        <VCol
+          cols="12"
+          sm="6"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.path') }}
           </h4>
           {{ log.context.method }} {{ log.context.path }}
         </VCol>
-        <VCol cols="6">
+        <VCol
+          cols="12"
+          sm="6"
+        >
           <h4 class="text-label-large">
             {{ t('common.log.model.context.httpStatus') }}
           </h4>
