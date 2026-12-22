@@ -111,6 +111,7 @@ The test setup includes:
 - Pinia store setup
 - A `window.matchMedia` stub (see Mocking above)
 - `retry`: 1 locally, 2 in CI (0 for `chromium-utc-minus`) — a flaky test that passes on a later attempt still reports green
+- 5 s for `vi.waitFor` and `expect.poll` instead of the default second, which runs out on a busy machine
 - 30 s `testTimeout` / `hookTimeout`, and `globals: true` (so `describe`/`it`/`expect` work unimported)
 
 Vitest 5 writes artifacts under `.vitest/` (failure screenshots in
