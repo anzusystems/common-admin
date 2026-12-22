@@ -8,6 +8,9 @@
 // is why every primary/error/warning/surface var uses the explicit
 // `rgba(..., A)` form or `rgb(var(--v-theme-*, R, G, B))`. The slash-alpha
 // `rgb(R G B / A)` syntax produces invalid CSS when that var expands.
+
+@use 'sass:map';
+@use 'vuetify/lib/styles/settings/variables' as vars;
 /* stylelint-disable color-function-alias-notation */
 
 // --- Disabled / readonly variant root modifiers -----------------------------
@@ -532,7 +535,7 @@
 }
 
 // The row body and the form card in it would take 32px from both sides of a field, so on a phone they take 16px.
-@media (width < 600px) {
+@media #{map.get(vars.$display-breakpoints, 'xs')} {
   .a-le-row-body {
     padding-inline: 8px;
   }

@@ -213,13 +213,16 @@ const getGrantOrigin = (subject: string, action: string) => {
 </template>
 
 <style lang="scss">
+@use 'sass:map';
+@use 'vuetify/lib/styles/settings/variables' as vars;
+
 .a-permission-editor__label {
   display: none;
 }
 
 // Below 600px the three columns do not fit, so the name of a permission takes a line of its own and the labels
 // stand in for the header.
-@media (width < 600px) {
+@media #{map.get(vars.$display-breakpoints, 'xs')} {
   .a-permission-editor__label {
     display: block;
   }

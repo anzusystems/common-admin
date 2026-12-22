@@ -66,7 +66,7 @@ const breadcrumbTo = (item: BreadcrumbItem, index: number): RouteLocationRaw | u
 
 <template>
   <component :is="Source">
-    <div class="flex-grow-1 flex-shrink-1 min-width-0 overflow-hidden">
+    <div class="a-actionbar__breadcrumbs flex-grow-1 flex-shrink-1 min-width-0 overflow-hidden">
       <slot name="breadcrumbs">
         <div
           v-if="!isUndefined(breadcrumbs)"
@@ -109,6 +109,17 @@ const breadcrumbTo = (item: BreadcrumbItem, index: number): RouteLocationRaw | u
 </template>
 
 <style lang="scss">
+.a-actionbar__breadcrumbs {
+  container-type: inline-size;
+
+  // Not even the first word fits, only the divider and a cut letter would stay.
+  @container (width < 80px) {
+    > * {
+      display: none !important;
+    }
+  }
+}
+
 .v-breadcrumbs-item__text {
   overflow: hidden;
   text-overflow: ellipsis;
