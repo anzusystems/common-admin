@@ -38,7 +38,8 @@ describe('AAlerts', () => {
 
   it('closes from the close icon', async () => {
     mountHost()
-    useAlerts().showSuccess('Saved')
+    // An alert with the default duration would close by itself.
+    useAlerts().showSuccess('Saved', -1)
     await expect.poll(() => alerts().length).toBe(1)
     alerts()[0]!.querySelector<HTMLElement>('.v-alert__close .v-icon')!.click()
     await expect.poll(() => alerts().length).toBe(0)
