@@ -165,7 +165,9 @@ const { t } = useI18n()
   max-width: 100%;
 }
 
+// `flex` over the `block` of a chip in a field: the name truncates by itself, beside the icon.
 .a-author-chip :deep(.v-chip__content) {
+  display: flex;
   min-width: 0;
 }
 </style>

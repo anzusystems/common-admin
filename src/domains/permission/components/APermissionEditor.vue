@@ -186,6 +186,9 @@ const getGrantOrigin = (subject: string, action: string) => {
                 <div class="text-body-small text-disabled">{{ permissionSubject }}_{{ permissionAction }}</div>
               </td>
               <td v-if="!readonly">
+                <div class="a-permission-editor__label text-body-small text-medium-emphasis">
+                  {{ t('common.anzuUser.table.permissions') }}
+                </div>
                 <APermissionGrantEditor
                   :available-grants="getAvailableGrants(permissionSubject, permissionAction)"
                   :selected-grant="getSelectedGrant(permissionSubject, permissionAction)"
@@ -193,6 +196,9 @@ const getGrantOrigin = (subject: string, action: string) => {
                 />
               </td>
               <td>
+                <div class="a-permission-editor__label text-body-small text-medium-emphasis">
+                  {{ t('common.anzuUser.table.resolvedPermissions') }}
+                </div>
                 <APermissionValueChip
                   :grant="getResolvedGrant(permissionSubject, permissionAction)"
                   :grant-origin="getGrantOrigin(permissionSubject, permissionAction)"
@@ -207,8 +213,17 @@ const getGrantOrigin = (subject: string, action: string) => {
 </template>
 
 <style lang="scss">
-// Below 600px the three columns do not fit, so the name of a permission takes a line of its own.
+.a-permission-editor__label {
+  display: none;
+}
+
+// Below 600px the three columns do not fit, so the name of a permission takes a line of its own and the labels
+// stand in for the header.
 @media (width < 600px) {
+  .a-permission-editor__label {
+    display: block;
+  }
+
   .a-permission-editor.v-table > .v-table__wrapper > table {
     thead {
       display: none;
@@ -217,7 +232,7 @@ const getGrantOrigin = (subject: string, action: string) => {
     tbody > tr {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       padding-block: 8px;
       border-bottom: thin solid rgb(var(--v-border-color), var(--v-border-opacity));
 

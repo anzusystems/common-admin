@@ -531,8 +531,6 @@
   margin-left: 0;
 }
 
-// --- Two-rows mobile variant — gated on `--two-rows-mobile` on the root -----
-
 // The row body and the form card in it would take 32px from both sides of a field, so on a phone they take 16px.
 @media (width < 600px) {
   .a-le-row-body {
@@ -543,6 +541,8 @@
     padding-inline: 8px;
   }
 }
+
+// --- Two-rows mobile variant — gated on `--two-rows-mobile` on the root -----
 
 @media (width <= 600px) {
   .a-list-editor--two-rows-mobile,
