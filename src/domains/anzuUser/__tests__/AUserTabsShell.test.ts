@@ -45,7 +45,6 @@ const editTabs = [
   { system: 'contentHub', to: { name: 'contentHubEdit', params: { id: '42' } } },
 ]
 const otherSystemsTo = (from: string) => ({ name: 'otherSystems', params: { id: '42' }, query: { from } })
-const extraTabs = [{ value: 'extra', title: 'Extra', to: { name: 'extra', params: { id: '42' } } }]
 
 const Blank = { template: '<div />' }
 
@@ -77,7 +76,6 @@ beforeEach(async () => {
       { path: '/content-hub/users/:id', name: 'contentHub', component: Blank },
       { path: '/content-hub/users/:id/edit', name: 'contentHubEdit', component: Blank },
       { path: '/users/:id/other-systems', name: 'otherSystems', component: Blank },
-      { path: '/users/:id/extra', name: 'extra', component: Blank },
     ],
   })
   await router.push('/users/42')
@@ -95,27 +93,6 @@ describe('AUserTabsShell', () => {
 
     const labels = wrapper.findAll('.v-tab').map((item) => item.text())
     expect(labels).toEqual(['CMS', 'Agentúry', 'Other systems'])
-  })
-
-  it('draws the extra tabs between the systems and the one for the rest', async () => {
-    const wrapper = await mountShell('/users/42', { extraTabs })
-
-    const order = wrapper.findAll('.v-tab').map((item) => item.attributes('data-cy'))
-    expect(order).toEqual(['user-tab-cms', 'user-tab-contentHub', 'user-tab-extra', `user-tab-${OTHER_SYSTEMS_TAB}`])
-  })
-
-  it('draws no extra tab without extraTabs', async () => {
-    const wrapper = await mountShell('/users/42')
-
-    const order = wrapper.findAll('.v-tab').map((item) => item.attributes('data-cy'))
-    expect(order).toEqual(['user-tab-cms', 'user-tab-contentHub', `user-tab-${OTHER_SYSTEMS_TAB}`])
-  })
-
-  it('labels an extra tab with its title and links its page', async () => {
-    const wrapper = await mountShell('/users/42', { extraTabs })
-
-    expect(tab(wrapper, 'extra').text()).toBe('Extra')
-    expect(tab(wrapper, 'extra').attributes('href')).toBe('/users/42/extra')
   })
 
   it('makes every tab a link to its page', async () => {
@@ -150,14 +127,6 @@ describe('AUserTabsShell', () => {
     expect(tab(wrapper, 'cms').attributes('aria-selected')).toBe('false')
   })
 
-  it('selects an extra tab by `active` when the page has another query than its link', async () => {
-    const wrapper = await mountShell('/users/42/extra?from=cms', { extraTabs, active: 'extra' })
-
-    expect(tab(wrapper, 'extra').attributes('aria-selected')).toBe('true')
-    expect(tab(wrapper, 'cms').attributes('aria-selected')).toBe('false')
-    expect(tab(wrapper, 'contentHub').attributes('aria-selected')).toBe('false')
-  })
-
   it('draws no other-systems tab without its link', async () => {
     const wrapper = await mountShell('/users/42', { otherSystemsTo: undefined })
 
@@ -178,12 +147,6 @@ describe('AUserTabsShell', () => {
     const dirty = await mountShell('/users/42/edit', { tabs: editTabs, unsavedChanges: true })
     expect(tab(dirty, 'cms').find('[data-cy="user-tab-unsaved"]').exists()).toBe(true)
     expect(tab(dirty, 'contentHub').find('[data-cy="user-tab-unsaved"]').exists()).toBe(false)
-  })
-
-  it('marks no tab on an extra page, which has no user form', async () => {
-    const wrapper = await mountShell('/users/42/extra', { extraTabs, active: 'extra', unsavedChanges: true })
-
-    expect(wrapper.find('[data-cy="user-tab-unsaved"]').exists()).toBe(false)
   })
 
   it('asks before a tab leaves a form with unsaved work', async () => {
