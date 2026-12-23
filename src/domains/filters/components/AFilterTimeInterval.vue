@@ -214,11 +214,25 @@ watch(
 
 const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
   if (item.value === TimeIntervalSpecialOptions.Custom) {
-    onEditInterval(true)
+    // The shown range stays in the dialog, so it can be adjusted.
+    onEditInterval(!displayFromTo.value)
     return
   }
   filterData[props.nameUntil] = null
   modelValue.value = item.value
+}
+
+// Reported for a click, Enter and a typed first letter alike. An empty value is not a choice here: Backspace and the
+// clear button send it too.
+const onSelect = (value: TimeIntervalToolsValue | undefined) => {
+  if (isNull(value) || isUndefined(value)) return
+  const item = getTimeIntervalOption(value)
+  if (item) onInternalItemChange(item)
+}
+
+/** What `onSelect` is not told of: *All*, and the chosen item again, which opens the dialog of a custom range. */
+const onItemClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
+  if (isNull(item.value) || item.value === modelInternal.value) onInternalItemChange(item)
 }
 
 const buttonItems = computed(() =>
@@ -298,23 +312,9 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
       {{ rangeText }}
     </VChip>
   </div>
-  <VTextarea
-    v-else-if="displayFromTo"
-    :label="label"
-    :model-value="rangeText"
-    readonly
-    rows="1"
-    auto-grow
-    hide-details
-    append-inner-icon="mdi-menu-down"
-    clearable
-    class="cursor-pointer"
-    @click:clear.stop="onClear"
-    @click.stop="onEditInterval()"
-  />
   <VSelect
     v-else
-    v-model="modelInternal"
+    :model-value="modelInternal"
     item-title="title"
     item-value="value"
     :label="label"
@@ -324,12 +324,19 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
     :items="timeIntervalOptions"
     hide-details
     autocomplete="off"
+    @update:model-value="onSelect"
     @click:clear.stop="onClear"
   >
+    <template
+      v-if="displayFromTo"
+      #selection
+    >
+      {{ rangeText }}
+    </template>
     <template #item="{ props: itemProps, internalItem }">
       <VListItem
         v-bind="itemProps"
-        @click="onInternalItemChange(internalItem)"
+        @click="onItemClick(internalItem)"
       />
     </template>
   </VSelect>
@@ -383,12 +390,3 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
     </VCard>
   </VDialog>
 </template>
-
-<style lang="scss" scoped>
-.v-text-field.cursor-pointer {
-  ::v-deep(.v-field),
-  ::v-deep(.v-field__input) {
-    cursor: pointer;
-  }
-}
-</style>

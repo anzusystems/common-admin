@@ -25,7 +25,9 @@ const mountPagination = (over: Partial<Pagination> = {}) => {
 
   const buttons = wrapper.findAll('.anzu-data-footer__icons-after button')
 
-  return { next: buttons[0], last: buttons[1], pagination }
+  const range = wrapper.find('.anzu-data-footer__pagination').text().replace(/\s+/g, ' ')
+
+  return { next: buttons[0], last: buttons[1], pagination, range }
 }
 
 describe('what the paginator offers on an empty list', () => {
@@ -113,5 +115,24 @@ describe('what the subject select makes of an empty list', () => {
     expect(offersMore(await mountSubjectSelect({ hasNextPage: null, totalCount: 100, rowsPerPage: 25, page: 1 }))).toBe(
       true
     )
+  })
+})
+
+describe('the range the paginator shows', () => {
+  it('is 0 - 0 on an empty list', () => {
+    expect(mountPagination({ hasNextPage: null, totalCount: 0, currentViewCount: 0 }).range).toMatch(/^0 - 0 \S+ 0$/)
+  })
+
+  it('is 0 - 0 on a page past the end, not a range that starts after it ends', () => {
+    const over = { rowsPerPage: 10, page: 4, currentViewCount: 0 }
+
+    expect(mountPagination({ ...over, hasNextPage: null, totalCount: 30 }).range).toMatch(/^0 - 0 \S+ 30$/)
+    expect(mountPagination({ ...over, hasNextPage: false, totalCount: 0 }).range).toBe('0 - 0')
+  })
+
+  it('is the shown records otherwise', () => {
+    const over = { rowsPerPage: 10, page: 3, currentViewCount: 5, hasNextPage: null, totalCount: 25 }
+
+    expect(mountPagination(over).range).toMatch(/^21 - 25 \S+ 25$/)
   })
 })

@@ -44,6 +44,7 @@ export const UserSystemState = {
   Disabled: 'disabled',
   Absent: 'absent',
   Forbidden: 'forbidden',
+  Unauthenticated: 'unauthenticated',
   Unavailable: 'unavailable',
   ConfigDisabled: 'configDisabled',
 } as const
@@ -63,9 +64,9 @@ export const emptyUserSystemAxes = (): UserSystemAxes => ({
 export const resolveUserSystemState = (axes: UserSystemAxes): UserSystemStateType => {
   if (axes.access === UserSystemAccess.ConfigDisabled) return UserSystemState.ConfigDisabled
   if (axes.access === UserSystemAccess.Forbidden) return UserSystemState.Forbidden
-  if (axes.access === UserSystemAccess.Unauthenticated || axes.access === UserSystemAccess.Unavailable) {
-    return UserSystemState.Unavailable
-  }
+  // The system answered and refused the session. "Did not answer" would send the operator to look for an outage.
+  if (axes.access === UserSystemAccess.Unauthenticated) return UserSystemState.Unauthenticated
+  if (axes.access === UserSystemAccess.Unavailable) return UserSystemState.Unavailable
   if (axes.load === UserSystemLoad.Idle || axes.load === UserSystemLoad.Loading) return UserSystemState.Loading
   if (axes.presence === UserSystemPresence.Absent) return UserSystemState.Absent
   if (axes.presence === UserSystemPresence.Unknown) return UserSystemState.Unavailable

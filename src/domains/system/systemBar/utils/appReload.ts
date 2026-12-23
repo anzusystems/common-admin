@@ -1,4 +1,4 @@
-import { reloadPage } from '@/domains/system/systemBar/utils/pageReload'
+import { openPage, reloadPage } from '@/domains/system/systemBar/utils/pageReload'
 import { useSystemBar } from '@/domains/system/systemBar/composables/systemBar'
 
 const RELOAD_KEY = 'anzu.appReloadAt'
@@ -11,8 +11,9 @@ let reloadRequested = false
 /**
  * Reloads the page at most once per `RELOAD_COOLDOWN`, so a reload that does not take cannot loop.
  * Returns whether a reload is under way. `onReload` runs once per reload, while the document can still send a request.
+ * `target` is the address to load instead of the current one.
  */
-export function requestAppReload(onReload?: () => void): boolean {
+export function requestAppReload(onReload?: () => void, target?: string): boolean {
   if (reloadRequested) return true
   try {
     const lastReload = Number(sessionStorage.getItem(RELOAD_KEY)) || 0
@@ -27,7 +28,8 @@ export function requestAppReload(onReload?: () => void): boolean {
     reloadRequested = false
   }, RELOAD_VETO_GRACE)
   onReload?.()
-  reloadPage()
+  if (target === undefined) reloadPage()
+  else openPage(target)
   return true
 }
 
@@ -38,6 +40,11 @@ export interface CheckForNewVersionOptions {
    * The first navigation after it returns `false` reloads. Without it, the reload is never postponed.
    */
   postponeWhile?: () => boolean
+  /**
+   * The address the navigation goes to, usually `to.fullPath`. The new version opens there. Without it the page being
+   * left is loaded again and the user has to click once more.
+   */
+  target?: string
 }
 
 /**
@@ -49,5 +56,5 @@ export function checkForNewVersion(options: CheckForNewVersionOptions = {}): boo
   const { newVersion } = useSystemBar()
   if (!newVersion.value) return false
   if (options.postponeWhile?.()) return false
-  return requestAppReload()
+  return requestAppReload(undefined, options.target)
 }

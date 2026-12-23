@@ -8,6 +8,7 @@
   "email": "Nesprávny formát emailu.",
   "url": "Nesprávny formát URL.",
   "numeric": "Musia byť zadané iba čísla.",
+  "integer": "Hodnota musí byť celé číslo.",
   "slug": "Povolené znaky pre slug sú a-z a 0-9.",
   "hexColor": "Farba musí byť v tvare #RRGGBB.",
   "stringArrayItemLength": "Dĺžka znakov každej položky musí byť medzi {min} a {max} znakov.",

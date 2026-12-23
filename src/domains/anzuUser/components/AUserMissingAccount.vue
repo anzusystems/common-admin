@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { onMounted } from 'vue'
 import AUserSystemPanel from '@/domains/anzuUser/components/AUserSystemPanel.vue'
 import type { AnyUserSystemDescriptor } from '@/domains/anzuUser/composables/userSystemDescriptor'
 import { useUserCreateFromSource } from '@/domains/anzuUser/composables/userCreateFromSource'
@@ -23,7 +22,7 @@ const emit = defineEmits<{
   (e: 'created'): void
 }>()
 
-const { source, createEnabled, creatingSystem, loadSource, create } = useUserCreateFromSource({
+const { source, createEnabled, creatingSystem, create } = useUserCreateFromSource({
   userId: () => props.userId,
   sources: () => props.sources,
 })
@@ -31,8 +30,6 @@ const { source, createEnabled, creatingSystem, loadSource, create } = useUserCre
 const onCreate = async (target: AnyUserSystemDescriptor, metadata: BaseUser) => {
   if (await create(target, metadata)) emit('created')
 }
-
-onMounted(loadSource)
 </script>
 
 <template>

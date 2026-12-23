@@ -536,6 +536,8 @@ import { useImageActions } from '@/domains/dam/imageWidget/composables/imageActi
 import { useCommonAdminImageOptions } from '@/domains/dam/imageWidget/composables/commonAdminImageOptions'
 import { defineAuth, ROLE_SUPER_ADMIN } from '@/domains/auth/composables/defineAuth'
 import { useAclAllowed } from '@/domains/auth/composables/aclAllowed'
+import { useRouteAllowed } from '@/domains/auth/composables/routeAllowed'
+import { claimStoredFilters } from '@/domains/filters/utils/storedFilters'
 import {
   type AuthCookieState,
   createRefreshRequestInterceptor,
@@ -643,6 +645,7 @@ import {
   RELOAD_VETO_GRACE,
   requestAppReload,
 } from '@/domains/system/systemBar/utils/appReload'
+import { openPage } from '@/domains/system/systemBar/utils/pageReload'
 import type {
   ExecuteRequestParams,
   UseApiRequestParams,
@@ -976,6 +979,8 @@ export {
   useCommonAdminImageOptions,
   defineAuth,
   useAclAllowed,
+  useRouteAllowed,
+  claimStoredFilters,
   AuthUnavailableError,
   type AuthCookieState,
   createRefreshRequestInterceptor,
@@ -1488,6 +1493,7 @@ export {
   defineApiClient,
   startWithEnvConfig,
   checkForNewVersion,
+  openPage,
   type CheckForNewVersionOptions,
   requestAppReload,
   RELOAD_VETO_GRACE,

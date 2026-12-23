@@ -58,7 +58,9 @@ const rows = computed<Row[]>(() =>
           ? t('common.userSystem.state.forbidden')
           : access === UserSystemAccess.Ok
             ? t('common.userSystem.state.absent')
-            : t('common.userSystem.state.unavailable')
+            : access === UserSystemAccess.Unauthenticated
+              ? t('common.userSystem.state.unauthenticated')
+              : t('common.userSystem.state.unavailable')
       return { descriptor, selectable: false, reason }
     }
     // Already in the target state. A no-op PUT would still run `updateRelations()` in cms over many fields, so skip it.
@@ -119,6 +121,8 @@ const retryFailed = () => {
 }
 
 const labelFor = (descriptor: AnyUserSystemDescriptor) => descriptor.label ?? descriptor.system
+
+const labelOf = (system: string) => props.descriptors.find((item) => item.system === system)?.label ?? system
 </script>
 
 <template>
@@ -168,7 +172,7 @@ const labelFor = (descriptor: AnyUserSystemDescriptor) => descriptor.label ?? de
             {{ row.reason }}
           </div>
           <div
-            v-if="row.descriptor.enabledNote && action !== BulkAction.Metadata"
+            v-if="row.descriptor.enabledNote && action === BulkAction.Disable"
             class="text-body-small text-warning w-100"
           >
             {{ row.descriptor.enabledNote }}
@@ -196,7 +200,7 @@ const labelFor = (descriptor: AnyUserSystemDescriptor) => descriptor.label ?? de
             :key="entry.system"
             class="d-flex align-center ga-2 py-1"
           >
-            <div class="font-weight-medium">{{ entry.system }}</div>
+            <div class="font-weight-medium">{{ labelOf(entry.system) }}</div>
             <div class="text-body-small">{{ t(`common.userSystem.bulk.outcome.${entry.outcome}`) }}</div>
             <div
               v-if="entry.detail"

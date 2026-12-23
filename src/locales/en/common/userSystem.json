@@ -5,6 +5,7 @@
     "disabled": "Disabled",
     "absent": "No account here",
     "forbidden": "No access",
+    "unauthenticated": "The account could not be verified",
     "unavailable": "System did not answer",
     "configDisabled": "Disabled in configuration",
     "noWriteRight": "No right to write"
@@ -23,6 +24,7 @@
     "note": "The account is created with no roles and no permissions. It cannot be deleted in the admin, only disabled.",
     "willBeDisabled": "The account is created disabled; once enabled, this person can sign in.",
     "willBeEnabled": "The account is created ready to use.",
+    "exists": "An account with this ID already exists in: {systems}.",
     "notAuthoritative": "These systems could not confirm whether the account exists: {systems}.",
     "invalidId": "The id has to be a whole positive number.",
     "sourceUnreadable": "The source account could not be read from {system}.",
@@ -90,5 +92,27 @@
     "title": "Repair metadata",
     "source": "Source of the data",
     "changes": "What will change"
+  },
+  "toggle": {
+    "enable": {
+      "title": "Enable the user",
+      "text": "Really enable the account in {system}?"
+    },
+    "disable": {
+      "title": "Disable the user",
+      "text": "Really disable the account in {system}?"
+    }
+  },
+  "field": {
+    "email": "E-mail",
+    "person": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "fullName": "Full name"
+    },
+    "avatar": {
+      "color": "Avatar colour",
+      "text": "Avatar text"
+    }
   }
 }

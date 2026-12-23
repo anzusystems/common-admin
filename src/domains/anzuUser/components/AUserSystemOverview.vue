@@ -84,6 +84,12 @@ const anyFoundWritable = computed(() =>
 )
 const searchDone = computed(() => store.phase === CrossSystemPhase.Done)
 
+/**
+ * The rows are drawn from the id round on, each with its own state, so a slow system does not hide the others.
+ * In the e-mail round only once somebody is found, and never after one that found nobody: no row has a state then.
+ */
+const showRows = computed(() => store.phase === CrossSystemPhase.VerifyingById || store.results.size > 0)
+
 const searchedByEmail = computed(() => isEmailTerm(store.searchTerm))
 
 /**
@@ -106,6 +112,8 @@ const canOfferCreateAnywhere = computed(
 const blockedByConflict = computed(() => store.identityConflict !== null)
 
 const labelFor = (descriptor: AnyUserSystemDescriptor) => descriptor.label ?? descriptor.system
+
+const labelOf = (system: string) => props.descriptors.find((item) => item.system === system)?.label ?? system
 
 const manageTargetFor = (descriptor: AnyUserSystemDescriptor) => {
   const user = store.results.get(descriptor.system)?.user
@@ -133,7 +141,9 @@ const reportOutcome = (label: string, outcome: BulkOutcomeType) => {
 const detailFor = (fields: UserMetadataField[] | undefined) =>
   isUndefined(fields) || fields.length === 0
     ? undefined
-    : t('common.userSystem.bulk.concurrentChange', { fields: fields.join(', ') })
+    : t('common.userSystem.bulk.concurrentChange', {
+        fields: fields.map((field) => t(`common.userSystem.field.${field}`)).join(', '),
+      })
 
 const withRowBusy = async (system: string, run: () => Promise<void>) => {
   rowBusy.value = new Set([...rowBusy.value, system])
@@ -144,6 +154,36 @@ const withRowBusy = async (system: string, run: () => Promise<void>) => {
     next.delete(system)
     rowBusy.value = next
   }
+}
+
+interface PendingToggle {
+  descriptor: AnyUserSystemDescriptor
+  enabled: boolean
+  id: number
+}
+
+/** The row switch waiting for a confirmation. In blog and forum it is also the person's public account. */
+const pendingToggle = ref<PendingToggle | null>(null)
+const toggleOpen = computed({
+  get: () => !isNull(pendingToggle.value),
+  set: (open: boolean) => {
+    if (!open) pendingToggle.value = null
+  },
+})
+
+const askToggle = (descriptor: AnyUserSystemDescriptor) => {
+  const user = store.results.get(descriptor.system)?.user
+  const id = store.resolvedId
+  if (isUndefined(user) || isNull(user) || isNull(id)) return
+  pendingToggle.value = { descriptor, enabled: !user.enabled, id }
+}
+
+const confirmToggle = async () => {
+  const pending = pendingToggle.value
+  pendingToggle.value = null
+  // Another person may have been searched for meanwhile.
+  if (isNull(pending) || pending.id !== store.resolvedId) return
+  await toggleOne(pending.descriptor, pending.enabled)
 }
 
 /** The touched row is read again after every write. Otherwise it keeps showing the old state. */
@@ -277,6 +317,8 @@ const createAnywhereSystem = ref<string | null>(null)
 const createAnywhereUser = ref<AnzuUser>(createAnzuUser())
 const createAnywhereChecking = ref(false)
 const createAnywhereConflict = ref<string[]>([])
+/** The conflict is an account that was found, not a system that did not answer. */
+const createAnywhereExists = ref(false)
 const createAnywhereError = ref<string | null>(null)
 
 /** Set when the page goes away, so work that finishes afterwards does not refill it. */
@@ -288,6 +330,8 @@ const openCreateAnywhere = () => {
   createAnywhereSystem.value =
     props.descriptors.find((item) => item.isEnabled() && descriptorMayWrite(item, 'create'))?.system ?? null
   createAnywhereUser.value = createAnzuUser(createAnywhereSystem.value ?? '')
+  // The searched address is the one the account is for. Typing it again invites a typo in an identity.
+  if (searchedByEmail.value) createAnywhereUser.value.email = store.searchTerm
   createAnywhereConflict.value = []
   createAnywhereError.value = null
   createAnywhereOpen.value = true
@@ -320,10 +364,12 @@ const confirmCreateAnywhere = async () => {
     }
     if (left) return
     if (records.value.size > 0) {
+      createAnywhereExists.value = true
       createAnywhereConflict.value = [...records.value.keys()]
       return
     }
     if (unresolvedSystems.value.length > 0) {
+      createAnywhereExists.value = false
       createAnywhereConflict.value = unresolvedSystems.value
       return
     }
@@ -451,7 +497,7 @@ defineExpose({
     </VAlert>
 
     <VCard
-      v-if="searchDone"
+      v-if="showRows"
       variant="flat"
       class="mt-3"
     >
@@ -495,9 +541,9 @@ defineExpose({
                 size="small"
                 variant="text"
                 :loading="rowBusy.has(descriptor.system)"
-                :disabled="blockedByConflict"
+                :disabled="blockedByConflict || store.resolvedId === null"
                 :data-cy="`cross-system-toggle-${descriptor.system}`"
-                @click="toggleOne(descriptor, !store.results.get(descriptor.system)!.user!.enabled)"
+                @click="askToggle(descriptor)"
               >
                 {{
                   store.results.get(descriptor.system)!.user!.enabled
@@ -521,9 +567,11 @@ defineExpose({
           </template>
           <!--
             Create is offered only when the person exists somewhere. That is the only way their global id is known.
+            And only after every system answered: the form is filled from the first of them that has the person.
           -->
           <template
             v-else-if="
+              searchDone &&
               foundAnywhere &&
               store.results.get(descriptor.system) &&
               store.results.get(descriptor.system)!.axes.presence === 'absent'
@@ -554,7 +602,7 @@ defineExpose({
     </VCard>
 
     <VCard
-      v-if="differences.length > 0"
+      v-if="differences.length > 0 && store.phase !== CrossSystemPhase.MatchingEmail"
       variant="flat"
       class="mt-3"
       data-cy="cross-system-differences"
@@ -566,13 +614,13 @@ defineExpose({
           :key="difference.field"
           class="text-body-small"
         >
-          <strong>{{ difference.field }}</strong>
+          <strong>{{ t(`common.userSystem.field.${difference.field}`) }}</strong>
           <span
             v-for="[system, systemValue] in difference.values"
             :key="system"
             class="ml-2"
           >
-            {{ system }}: {{ systemValue || '—' }}
+            {{ labelOf(system) }}: {{ systemValue || '—' }}
           </span>
         </div>
       </VCardText>
@@ -630,7 +678,7 @@ defineExpose({
         <!-- Not offered for want of a create right: then nothing is left unconfirmed to retry. -->
         <template v-else-if="!searchedByEmail && unresolvedSystems.length > 0">
           <div class="text-body-small mt-2">
-            {{ t('common.userSystem.create.notAuthoritative', { systems: unresolvedSystems.join(', ') }) }}
+            {{ t('common.userSystem.create.notAuthoritative', { systems: unresolvedSystems.map(labelOf).join(', ') }) }}
           </div>
           <ABtnTertiary
             class="mt-2"
@@ -642,6 +690,46 @@ defineExpose({
         </template>
       </VCardText>
     </VCard>
+
+    <VDialog
+      v-model="toggleOpen"
+      :max-width="480"
+      data-cy="cross-system-toggle-dialog"
+      @keydown.esc="toggleOpen = false"
+    >
+      <VCard v-if="pendingToggle">
+        <ADialogToolbar @cancel="toggleOpen = false">
+          {{ t(`common.userSystem.toggle.${pendingToggle.enabled ? 'enable' : 'disable'}.title`) }}
+        </ADialogToolbar>
+        <VCardText>
+          <p>
+            {{
+              t(`common.userSystem.toggle.${pendingToggle.enabled ? 'enable' : 'disable'}.text`, {
+                system: labelFor(pendingToggle.descriptor),
+              })
+            }}
+          </p>
+          <p
+            v-if="!pendingToggle.enabled && pendingToggle.descriptor.enabledNote"
+            class="mt-2 text-warning"
+          >
+            {{ pendingToggle.descriptor.enabledNote }}
+          </p>
+        </VCardText>
+        <VCardActions>
+          <ABtnTertiary @click.stop="toggleOpen = false">
+            {{ t('common.button.cancel') }}
+          </ABtnTertiary>
+          <VSpacer />
+          <ABtnPrimary
+            data-cy="cross-system-toggle-confirm"
+            @click.stop="confirmToggle"
+          >
+            {{ t('common.button.confirm') }}
+          </ABtnPrimary>
+        </VCardActions>
+      </VCard>
+    </VDialog>
 
     <AUserBulkActionDialog
       v-model:open="bulkOpen"
@@ -703,7 +791,11 @@ defineExpose({
             class="mt-2"
             data-cy="create-anywhere-conflict"
           >
-            {{ t('common.userSystem.create.notAuthoritative', { systems: createAnywhereConflict.join(', ') }) }}
+            {{
+              t(`common.userSystem.create.${createAnywhereExists ? 'exists' : 'notAuthoritative'}`, {
+                systems: createAnywhereConflict.map(labelOf).join(', '),
+              })
+            }}
           </VAlert>
           <p class="mt-2">{{ t('common.userSystem.create.note') }}</p>
           <p>{{ t('common.userSystem.create.willBeDisabled') }}</p>

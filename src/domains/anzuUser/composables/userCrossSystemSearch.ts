@@ -15,6 +15,7 @@ import {
   UserSystemAccess,
   UserSystemLoad,
   UserSystemPresence,
+  type UserSystemAxes,
 } from '@/domains/anzuUser/utils/userSystemState'
 import type { AnzuUser } from '@/shared/types/AnzuUser'
 import type { IntegerId } from '@/shared/types/common'
@@ -27,6 +28,13 @@ export interface CrossSystemSearchParams {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/
 
 export const isEmailTerm = (term: string): boolean => EMAIL_PATTERN.test(term.trim())
+
+const presentAxes = (user: AnzuUser): UserSystemAxes => ({
+  load: UserSystemLoad.Loaded,
+  presence: UserSystemPresence.Present,
+  access: UserSystemAccess.Ok,
+  enabled: user.enabled,
+})
 
 /**
  * The cross-system fan-out.
@@ -57,8 +65,10 @@ export const useUserCrossSystemSearch = (params: CrossSystemSearchParams) => {
   const runProbe = async (descriptor: AnyUserSystemDescriptor, id: IntegerId, token: number) => {
     const probe = probes.get(descriptor.system)
     if (!probe) return
+    const answer = probe.probe(id)
+    // After the call, which drops the state of the person searched for before.
     store.patchAxes(descriptor.system, { ...probe.axes.value, load: UserSystemLoad.Loading })
-    await probe.probe(id)
+    await answer
     if (token !== generation) return
     store.setResult(descriptor.system, { axes: probe.axes.value, user: probe.user.value })
   }
@@ -109,10 +119,12 @@ export const useUserCrossSystemSearch = (params: CrossSystemSearchParams) => {
     store.phase = CrossSystemPhase.MatchingEmail
 
     const found = await Promise.all(
-      descriptors.map(async (descriptor) => ({
-        system: descriptor.system,
-        user: await lookupByEmail(descriptor, email),
-      }))
+      descriptors.map(async (descriptor) => {
+        const user = await lookupByEmail(descriptor, email)
+        // Shown at once, so a slow system does not hide it. `resolvedId` stays empty, so nothing can be written yet.
+        if (user && token === generation) store.setResult(descriptor.system, { axes: presentAxes(user), user })
+        return { system: descriptor.system, user }
+      })
     )
     if (token !== generation) return
 
@@ -126,18 +138,6 @@ export const useUserCrossSystemSearch = (params: CrossSystemSearchParams) => {
       // The same address under two identities. Bulk actions stop here instead of guessing.
       store.identityConflict = ids
       store.phase = CrossSystemPhase.Done
-      for (const row of found) {
-        if (!row.user) continue
-        store.setResult(row.system, {
-          axes: {
-            load: UserSystemLoad.Loaded,
-            presence: UserSystemPresence.Present,
-            access: UserSystemAccess.Ok,
-            enabled: row.user.enabled,
-          },
-          user: row.user,
-        })
-      }
       return
     }
 

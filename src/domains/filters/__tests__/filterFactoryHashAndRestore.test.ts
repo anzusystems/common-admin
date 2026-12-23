@@ -172,3 +172,52 @@ describe('the list entry keeps its hash when the router leaves it', () => {
     history.destroy()
   })
 })
+
+// A cleared field came back from the hash as its default (#88245 R-09).
+describe('a cleared field that has a default', () => {
+  const fields = [
+    { name: 'status', default: ['new'] as string[], variant: 'in' },
+    { name: 'from', default: 'lastYear' as string | null },
+  ] as const satisfies readonly MakeFilterOption[]
+
+  it('stays cleared after a reload', () => {
+    const page = setup(fields, 'cleared')
+    page.filterData.status = []
+    page.filterData.from = null
+    page.submitFilter(page.pagination)
+
+    const reloaded = setup(fields, 'cleared')
+    reloaded.loadStoredFilters(reloaded.pagination)
+    expect(reloaded.filterData.status).toEqual([])
+    expect(reloaded.filterData.from).toBeNull()
+  })
+
+  it('keeps the default when the address does not name it', () => {
+    window.history.replaceState(window.history.state, '', '#_sort=id,desc~')
+    const page = setup(fields, 'untouched')
+    page.loadStoredFilters(page.pagination)
+    expect(page.filterData.status).toEqual(['new'])
+    expect(page.filterData.from).toBe('lastYear')
+  })
+})
+
+// The API answers a sort by an unknown field with a 500 (#88245 R-11).
+describe('the sort key of the address', () => {
+  const fields = [{ name: 'name', default: '' }] as const satisfies readonly MakeFilterOption[]
+  const sortFrom = (hash: string, sortKeys?: string[]) => {
+    window.history.replaceState(window.history.state, '', hash)
+    const { filterData, filterConfig } = createFilter(fields, createFilterStore(fields), { system: 's', subject: 'k' })
+    const { pagination } = usePagination('id')
+    useFilterHelpers(filterData, filterConfig, sortKeys ? { sortKeys } : {}).loadStoredFilters(pagination)
+    return pagination.value.sortBy?.key
+  }
+
+  it('is ignored when the list does not know it', () => {
+    expect(sortFrom('#_sort=nonexistent,asc~', ['id', 'name'])).toBe('id')
+    expect(sortFrom('#_sort=name,asc~', ['id', 'name'])).toBe('name')
+  })
+
+  it('is taken as it is when the list names no keys', () => {
+    expect(sortFrom('#_sort=anything,asc~')).toBe('anything')
+  })
+})

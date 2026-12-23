@@ -99,3 +99,19 @@ describe('AUserMissingAccount', () => {
     expect(wrapper.emitted('created')).toBeUndefined()
   })
 })
+
+// A page lists a system once its current user is loaded, often after this mounted (#88246 I-05).
+describe('sources that come late', () => {
+  it('fill the form that is already open', async () => {
+    const target = absentSystem()
+    const wrapper = await mountMissing(descriptor('dam', 'DAM', target), [])
+    await click('[data-cy="user-system-create"]')
+    // The factory puts the time into an empty form, so a later second must not read as typed text.
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await wrapper.setProps({ sources: [descriptor('cms', 'CMS', presentSystem({ enabled: true }))] })
+    await flushPromises()
+
+    await click('[data-cy="user-system-create-confirm"]')
+    expect(posted(target)).toMatchObject([{ id: 42, email: 'jozef@sme.sk', enabled: true }])
+  })
+})

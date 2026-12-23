@@ -27,6 +27,7 @@ const APPEARANCE: Record<UserSystemStateType, { color: string; icon: string; mut
   [UserSystemState.Disabled]: { color: 'warning', icon: 'mdi-alert-circle-outline', muted: false },
   [UserSystemState.Absent]: { color: 'default', icon: 'mdi-close-circle-outline', muted: false },
   [UserSystemState.Forbidden]: { color: 'default', icon: 'mdi-cancel', muted: false },
+  [UserSystemState.Unauthenticated]: { color: 'warning', icon: 'mdi-account-alert-outline', muted: false },
   [UserSystemState.Unavailable]: { color: 'error', icon: 'mdi-alert-outline', muted: false },
   [UserSystemState.ConfigDisabled]: { color: 'default', icon: 'mdi-cancel', muted: true },
 }

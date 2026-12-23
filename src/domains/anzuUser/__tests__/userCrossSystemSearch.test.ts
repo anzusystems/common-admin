@@ -292,3 +292,41 @@ describe('refreshing one row after a write', () => {
     expect(backends[1].request.mock.calls).toHaveLength(1)
   })
 })
+
+// One slow system hid the others, and a row kept the answer about the person before (#88246 I-08).
+describe('while a system is slow', () => {
+  it('shows who the e-mail round found, without an id to write to yet', async () => {
+    const backends = [
+      backend('weather'),
+      backend('dam', {
+        request: vi.fn(() => new Promise(() => {})),
+        get: vi.fn(() => new Promise(() => {})),
+      }),
+    ]
+    const store = useUserCrossSystemStore()
+    const search = useUserCrossSystemSearch({ descriptors: descriptorsOf(backends) })
+
+    void search.search('jozef@sme.sk')
+    await vi.waitFor(() => expect(store.results.get('weather')?.user?.id).toBe(42))
+    expect(store.phase).toBe(CrossSystemPhase.MatchingEmail)
+    expect(store.results.has('dam')).toBe(false)
+    expect(store.resolvedId).toBeNull()
+    search.cancel()
+  })
+
+  it('does not say about the next person what it said about the last one', async () => {
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(httpError(403))
+      .mockImplementation(() => new Promise(() => {}))
+    const store = useUserCrossSystemStore()
+    const search = useUserCrossSystemSearch({ descriptors: descriptorsOf([backend('dam', { request })]) })
+
+    await search.search('5')
+    expect(store.results.get('dam')?.axes.access).toBe(UserSystemAccess.Forbidden)
+    void search.search('6')
+    expect(store.results.get('dam')?.axes).toMatchObject({ load: 'loading' })
+    expect(store.results.get('dam')?.axes.access).not.toBe(UserSystemAccess.Forbidden)
+    search.cancel()
+  })
+})

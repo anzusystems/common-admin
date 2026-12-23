@@ -425,3 +425,32 @@ describe('a system the descriptor says may not be written', () => {
     expect(confirm.disabled).toBe(true)
   })
 })
+
+// The switch in a row disabled a public account at the first click (#88246 I-02).
+describe('the switch in a row', () => {
+  it('writes only after the confirmation', async () => {
+    const user = {
+      id: 42,
+      email: 'jozef@sme.sk',
+      person: { firstName: 'Jozef', lastName: 'Mrkvicka', fullName: 'Jozef Mrkvicka' },
+      avatar: { color: '#4CAF50', text: 'JM' },
+      enabled: true,
+      roles: [],
+      permissions: {},
+      permissionGroups: [],
+      resolvedPermissions: {},
+    }
+    const request = vi.fn().mockResolvedValue({ status: 200, data: user })
+    const wrapper = await mountOverview([{ system: 'forum', request, get: vi.fn().mockResolvedValue(emptyList()) }])
+    await search(wrapper, '42')
+    const writes = () => request.mock.calls.filter(([config]) => config.method?.toUpperCase() === 'PUT')
+
+    await wrapper.find('[data-cy="cross-system-toggle-forum"]').trigger('click')
+    await flushPromises()
+    expect(writes()).toHaveLength(0)
+    ;(document.querySelector('[data-cy="cross-system-toggle-confirm"]') as HTMLElement).click()
+    await flushPromises()
+    expect(writes()).toHaveLength(1)
+    expect(JSON.parse(writes()[0]![0].data)).toMatchObject({ id: 42, enabled: false })
+  })
+})

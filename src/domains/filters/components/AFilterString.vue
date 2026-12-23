@@ -70,7 +70,8 @@ const placeholderComputed = computed(() => {
   if (!isUndefined(props.placeholder)) return props.placeholder
   if (filterConfigCurrent.value.variant === 'startsWith') return t('common.model.filterPlaceholder.startsWith')
   if (filterConfigCurrent.value.variant === 'eq') return t('common.model.filterPlaceholder.eq')
-  if (filterConfigCurrent.value.variant === 'search') return t('common.model.filterPlaceholder.contains')
+  if (filterConfigCurrent.value.variant === 'search' || filterConfigCurrent.value.variant === 'contains')
+    return t('common.model.filterPlaceholder.contains')
   return ''
 })
 
