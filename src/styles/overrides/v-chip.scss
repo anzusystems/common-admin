@@ -2,7 +2,6 @@
   background-color: #adadad !important; // todo dark?
 }
 
-// Vuetify only clips a chip wider than its field, in the middle of a letter.
 :is(.v-autocomplete__selection, .v-combobox__selection, .v-select__selection) .v-chip__content {
   display: block;
   text-overflow: ellipsis;

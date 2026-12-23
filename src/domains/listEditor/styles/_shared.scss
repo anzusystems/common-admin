@@ -534,7 +534,6 @@
   margin-left: 0;
 }
 
-// The row body and the form card in it would take 32px from both sides of a field, so on a phone they take 16px.
 @media #{map.get(vars.$display-breakpoints, 'xs')} {
   .a-le-row-body {
     padding-inline: 8px;

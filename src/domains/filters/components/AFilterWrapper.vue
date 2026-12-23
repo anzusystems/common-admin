@@ -236,7 +236,7 @@ defineExpose({
   &__container {
     width: 100%;
 
-    // Only here: in the strips under a toolbar the filters stay in one row that scrolls sideways.
+    // Not in the strips under a toolbar, they scroll sideways in one row.
     .a-selected-filters {
       flex-wrap: wrap;
     }

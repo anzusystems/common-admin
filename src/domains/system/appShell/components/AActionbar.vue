@@ -112,7 +112,7 @@ const breadcrumbTo = (item: BreadcrumbItem, index: number): RouteLocationRaw | u
 .a-actionbar__breadcrumbs {
   container-type: inline-size;
 
-  // Not even the first word fits, only the divider and a cut letter would stay.
+  // Too narrow for a readable name.
   @container (width < 80px) {
     > * {
       display: none !important;
