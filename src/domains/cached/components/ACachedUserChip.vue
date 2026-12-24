@@ -8,6 +8,7 @@ import type { CachedItem } from '@/domains/cached/composables/defineCached'
 import { COMMON_CONFIG } from '@/shared/commonConfig'
 import AAnzuUserAvatar from '@/domains/ui/components/AAnzuUserAvatar.vue'
 import { replaceUrlParameters } from '@/domains/api/utils/apiHelper'
+import { useRouteAllowed } from '@/domains/auth/composables/routeAllowed'
 import { useCachedItem } from '@/domains/cached/composables/useCachedItem'
 
 const props = withDefaults(
@@ -37,6 +38,7 @@ const props = withDefaults(
 
 const { t } = useI18n()
 const router = useRouter()
+const routeAllowed = useRouteAllowed()
 // 0 counts as no id, as in `defineCached`. A blank factory record carries it.
 const { cached, loaded, unresolved } = useCachedItem(() => (props.id ? props.getCachedFn(props.id) : undefined))
 
@@ -52,9 +54,11 @@ const text = computed(() => {
   return '#' + props.id
 })
 
-const clickable = computed(
-  () => !props.disableClick && !unresolved.value && !!(props.externalUrlTemplate || props.routeName)
-)
+const clickable = computed(() => {
+  if (props.disableClick || unresolved.value) return false
+  if (props.externalUrlTemplate) return true
+  return !!props.routeName && routeAllowed(props.routeName, { id: props.id ?? 0 })
+})
 
 const appendIcon = computed(() => {
   if (!clickable.value) return undefined
@@ -95,6 +99,7 @@ const onClick = () => {
       :class="clickable ? '' : 'non-clickable'"
       size="small"
       :append-icon="appendIcon"
+      :link="clickable"
       :close-label="closeLabel"
       @click.stop="onClick"
     >

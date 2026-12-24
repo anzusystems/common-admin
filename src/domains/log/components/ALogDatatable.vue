@@ -63,6 +63,7 @@ const { fetchList, listItems, datatableHiddenColumns, cancel } = useLogListActio
 // Keyed by system like the `logFilter` registry, and by type, so neither opens on the page of the other.
 const { resetFilter, submitFilter, loadStoredFilters } = useFilterHelpers(filterData, filterConfig, {
   storeFiltersLocalStorage: logFilterStorageKey(props.system, props.type),
+  sortKeys: [SORT_BY_ID],
 })
 const { clearAll } = useFilterClearHelpers()
 

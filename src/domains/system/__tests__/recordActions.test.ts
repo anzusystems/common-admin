@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { AxiosError } from 'axios'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { trackNavigation } from '@/domains/system/composables/pageNavigation'
 import { defineRecordLoader, defineRecordSave } from '@/domains/system/composables/recordActions'
 import { AnzuApiAxiosError } from '@/shared/error/AnzuApiAxiosError'
 import { AnzuApiCancelledError } from '@/shared/error/AnzuApiCancelledError'
@@ -114,5 +116,56 @@ describe('defineRecordSave', () => {
     await onUpdate()
     expect(await alerts()).toHaveBeenCalledTimes(1)
     expect(loading).toHaveProperty('value', false)
+  })
+})
+
+describe('defineRecordSave called again', () => {
+  const v$ = ref({ $touch: () => undefined, $invalid: false })
+
+  it('ignores the call while the first one runs, and saves again after it', async () => {
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    const onCreate = defineRecordSave(ref(false), v$, save)
+
+    const first = onCreate()
+    await onCreate()
+    expect(save).toHaveBeenCalledTimes(1)
+    finish()
+    await first
+
+    const second = onCreate()
+    expect(save).toHaveBeenCalledTimes(2)
+    finish()
+    await second
+  })
+
+  it('ignores the call while the next page is still on its way', async () => {
+    let arrive = () => {}
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        {
+          path: '/next',
+          component: () => new Promise((resolve) => (arrive = () => resolve({ template: '<div />' }))) as never,
+        },
+      ],
+    })
+    const stop = trackNavigation(router)
+    await router.push('/')
+    let left: Promise<unknown> = Promise.resolve()
+    const save = vi.fn(async () => {
+      left = router.push('/next')
+    })
+    const onCreate = defineRecordSave(ref(false), v$, save)
+
+    await onCreate()
+    await new Promise((resolve) => setTimeout(resolve))
+    await onCreate()
+    expect(save).toHaveBeenCalledTimes(1)
+
+    arrive()
+    await left
+    stop()
   })
 })

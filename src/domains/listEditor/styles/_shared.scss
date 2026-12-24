@@ -8,6 +8,9 @@
 // is why every primary/error/warning/surface var uses the explicit
 // `rgba(..., A)` form or `rgb(var(--v-theme-*, R, G, B))`. The slash-alpha
 // `rgb(R G B / A)` syntax produces invalid CSS when that var expands.
+
+@use 'sass:map';
+@use 'vuetify/lib/styles/settings/variables' as vars;
 /* stylelint-disable color-function-alias-notation */
 
 // --- Disabled / readonly variant root modifiers -----------------------------
@@ -529,6 +532,16 @@
 .a-le-row--two-rows .a-le-actions {
   grid-area: actions;
   margin-left: 0;
+}
+
+@media #{map.get(vars.$display-breakpoints, 'xs')} {
+  .a-le-row-body {
+    padding-inline: 8px;
+  }
+
+  .a-le-form {
+    padding-inline: 8px;
+  }
 }
 
 // --- Two-rows mobile variant — gated on `--two-rows-mobile` on the root -----

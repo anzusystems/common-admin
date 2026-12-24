@@ -52,6 +52,7 @@ describe('useValidate', () => {
         'datesCompare',
         'email',
         'hexColor',
+        'integer',
         'maxLength',
         'maxValue',
         'minLength',

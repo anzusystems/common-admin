@@ -1,3 +1,8 @@
 .a-chip-no-link.a-chip-no-link--custom-color .v-chip__underlay {
   background-color: #adadad !important; // todo dark?
 }
+
+:is(.v-autocomplete__selection, .v-combobox__selection, .v-select__selection) .v-chip__content {
+  display: block;
+  text-overflow: ellipsis;
+}

@@ -16,7 +16,8 @@
     "message": "Message",
     "appVersion": "Version",
     "resourceName": "Entity name",
-    "resourceIds": "Entity ID"
+    "resourceIds": "Entity ID",
+    "invalidId": "A log id has 24 characters (0-9, a-f)."
   },
   "model": {
     "id": "ID",

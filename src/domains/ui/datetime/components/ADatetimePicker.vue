@@ -318,7 +318,6 @@ const now = () => {
           <VIcon
             class="a-datetime-picker__calendar-icon"
             icon="mdi-calendar"
-            size="small"
             :aria-label="t('$vuetify.datePicker.title')"
             v-bind="menuProps"
             @keydown.enter.space.prevent="togglePicker"
@@ -406,7 +405,6 @@ const now = () => {
   }
 
   &__calendar-icon {
-    margin-top: 2px;
     opacity: 0.6 !important;
   }
 

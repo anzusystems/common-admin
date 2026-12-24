@@ -233,7 +233,8 @@ const retryFailed = () => {
               :key="change.field"
               class="text-body-small"
             >
-              {{ change.field }}: <s>{{ change.from || '—' }}</s> → {{ change.to || '—' }}
+              {{ t(`common.userSystem.field.${change.field}`) }}: <s>{{ change.from || '—' }}</s> →
+              {{ change.to || '—' }}
             </div>
           </div>
         </div>

@@ -7,7 +7,8 @@ import { useSystemBar } from '@/domains/system/systemBar/composables/systemBar'
 // case runs on fake timers and ends past the veto grace, which clears it.
 
 const reload = vi.hoisted(() => vi.fn())
-vi.mock('@/domains/system/systemBar/utils/pageReload', () => ({ reloadPage: reload }))
+const openPage = vi.hoisted(() => vi.fn())
+vi.mock('@/domains/system/systemBar/utils/pageReload', () => ({ reloadPage: reload, openPage }))
 
 const { newVersion } = useSystemBar()
 
@@ -20,6 +21,7 @@ afterEach(() => {
   vi.advanceTimersByTime(RELOAD_VETO_GRACE)
   vi.useRealTimers()
   reload.mockReset()
+  openPage.mockReset()
 })
 
 describe('reload when a new version is deployed', () => {
@@ -33,6 +35,14 @@ describe('reload when a new version is deployed', () => {
 
     expect(checkForNewVersion()).toBe(true)
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the page the user was going to', () => {
+    newVersion.value = true
+
+    expect(checkForNewVersion({ target: '/topics#title=a%26b~' })).toBe(true)
+    expect(openPage).toHaveBeenCalledExactlyOnceWith('/topics#title=a%26b~')
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('does not reload again inside the cooldown', () => {

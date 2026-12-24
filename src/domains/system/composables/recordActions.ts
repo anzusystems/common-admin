@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
 import { useAlerts } from '@/domains/system/composables/alerts'
+import { isAppNavigationPending } from '@/domains/system/composables/pageNavigation'
 import { handleRecordLoadError } from '@/domains/system/composables/recordPage'
 
 /**
@@ -33,6 +34,8 @@ export const defineRecordLoader =
  * Save of a create or edit form. Raises `loading`, touches `v$` and calls `showValidationError`
  * if invalid, runs `save`, shows errors with `showErrorsDefault`, lowers `loading`.
  * The success alert and what follows it stay in `save`.
+ * A call while the previous one runs is ignored: a double click on Save would otherwise create two records.
+ * So is one while the page is being left, because the form stays on screen until the next page's code arrives.
  * `loading` and `v$` are captured at definition, so both must exist then. Extra validators,
  * flags, error handling, `finally` work, return values or requests stay hand-written.
  * @example
@@ -47,7 +50,10 @@ export const defineRecordSave = <Args extends unknown[]>(
   save: (...args: Args) => Promise<void>
 ) => {
   const { showValidationError, showErrorsDefault } = useAlerts()
+  let running = false
   return async (...args: Args): Promise<void> => {
+    if (running || isAppNavigationPending()) return
+    running = true
     loading.value = true
     try {
       v$.value.$touch()
@@ -59,6 +65,7 @@ export const defineRecordSave = <Args extends unknown[]>(
     } catch (error) {
       showErrorsDefault(error)
     } finally {
+      running = false
       loading.value = false
     }
   }

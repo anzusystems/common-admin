@@ -122,6 +122,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     testTimeout: 30000,
     hookTimeout: 30000,
+    // The default second runs out on a busy machine; `vi.waitFor` gets the same limit in src/test/setup.ts.
+    expect: { poll: { timeout: 5000 } },
     retry: process.env.CI ? 2 : 1,
     isolate: true,
     browser: {

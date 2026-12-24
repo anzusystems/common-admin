@@ -138,7 +138,10 @@ const clickClose = (name: string, optionValue: number | string) => {
     box-shadow: none;
 
     .v-chip__content {
+      display: block;
       max-width: 40vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     &:hover .v-chip__close {

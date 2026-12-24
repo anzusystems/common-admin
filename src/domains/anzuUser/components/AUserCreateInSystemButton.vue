@@ -55,6 +55,8 @@ const dialog = ref(false)
 
 const user = ref<BaseUser>(createAnzuUser())
 const v$ = useVuelidate()
+/** Compared as a whole: the factory puts the current time into an empty form. */
+let opened = ''
 
 // Seeded on every open, not once. The row is re-probed after
 // each write, and a stale prefill would send outdated values.
@@ -63,8 +65,21 @@ watch(dialog, (open) => {
   const seed = isNull(props.source) ? createAnzuUser() : cloneDeep(props.source)
   if (!isNull(props.userId)) seed.id = props.userId
   user.value = seed
+  opened = JSON.stringify(seed)
   v$.value.$reset()
 })
+
+watch(
+  () => props.source,
+  (source) => {
+    if (!dialog.value || isNull(source) || v$.value.$anyDirty) return
+    if (JSON.stringify(user.value) !== opened) return
+    const seed = cloneDeep(source)
+    if (!isNull(props.userId)) seed.id = props.userId
+    user.value = seed
+    opened = JSON.stringify(seed)
+  }
+)
 
 const confirm = async () => {
   if (!(await v$.value.$validate())) return

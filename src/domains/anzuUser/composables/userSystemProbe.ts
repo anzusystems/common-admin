@@ -70,6 +70,7 @@ export const useUserSystemProbe = (params: UserSystemProbeParams): UserSystemPro
   const user = ref<AnzuUser | null>(null)
 
   let generation = 0
+  let probedId: IntegerId | null = null
   /**
    * Aborts the in-flight request. The generation token only drops stale answers.
    * Without this, leaving mid-search leaves up to eighteen calls running.
@@ -88,6 +89,8 @@ export const useUserSystemProbe = (params: UserSystemProbeParams): UserSystemPro
   }
 
   const probe = async (id: IntegerId) => {
+    if (id !== probedId) reset()
+    probedId = id
     // A system disabled in config is shown as a state, not called.
     if (!descriptor.isEnabled()) {
       axes.value = {

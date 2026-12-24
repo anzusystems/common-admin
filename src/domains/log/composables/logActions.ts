@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAlerts } from '@/domains/system/composables/alerts'
 import { handleRecordLoadError } from '@/domains/system/composables/recordPage'
 import type { AxiosClientFn } from '@/domains/api/utils/client'
@@ -7,6 +8,9 @@ import type { Pagination } from '@/domains/api/composables/pagination'
 import { useFetchLog, useFetchLogList } from '@/domains/log/api/logApi'
 import type { LogPaths, LogTypeType } from '@/domains/log/composables/logType'
 import type { Log } from '@/domains/log/types/Log'
+
+/** A log id is a Mongo ObjectId. The API answers 500 to anything else, so such an id is never sent. */
+export const isLogId = (value: unknown): boolean => typeof value === 'string' && /^[0-9a-f]{24}$/i.test(value)
 
 interface LogActionsParams {
   client: AxiosClientFn
@@ -25,7 +29,8 @@ interface LogActionsParams {
  * With module-level refs, a `finally` of the unmounted instance would clear the new instance's loading flag.
  */
 export function useLogListActions(params: LogActionsParams) {
-  const { showErrorsDefault } = useAlerts()
+  const { showErrorsDefault, showError } = useAlerts()
+  const { t } = useI18n()
   const { execute, abort } = useFetchLogList(params)
 
   const listItems = ref<Log[]>([])
@@ -45,6 +50,15 @@ export function useLogListActions(params: LogActionsParams) {
     filterConfig: FilterConfig<any>
   ) => {
     const token = ++generation
+    const id: unknown = filterData.id
+    if (id !== null && id !== undefined && id !== '' && !isLogId(id)) {
+      abort()
+      listItems.value = []
+      pagination.value = { ...pagination.value, hasNextPage: false, currentViewCount: 0, totalCount: 0 }
+      listLoading.value = false
+      showError(t('common.log.filter.invalidId'))
+      return
+    }
     listLoading.value = true
     // `execute` writes the counts into the ref it gets during the call, before we can discard them.
     // So it gets a copy. The counts go to the real ref only if this call is still current.

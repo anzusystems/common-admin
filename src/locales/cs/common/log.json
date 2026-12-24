@@ -16,7 +16,8 @@
     "message": "Zpráva",
     "appVersion": "Verze",
     "resourceName": "Název entity",
-    "resourceIds": "ID entity"
+    "resourceIds": "ID entity",
+    "invalidId": "ID logu musí mít 24 znaků (0-9, a-f)."
   },
   "model": {
     "id": "ID",

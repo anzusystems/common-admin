@@ -70,6 +70,7 @@ const {
 
 const { resetFilter, submitFilter, loadStoredFilters } = useFilterHelpers(filterData, filterConfig, {
   storeFiltersLocalStorage: permissionGroupFilterStorageKey(props.system),
+  sortKeys: [SORT_BY_ID],
 })
 
 const { pagination } = usePagination(SORT_BY_ID)

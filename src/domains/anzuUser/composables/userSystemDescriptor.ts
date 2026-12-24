@@ -79,7 +79,7 @@ export interface UserSystemDescriptor<TSystem extends string = string, TUser ext
    */
   idInput: UserIdInput
   extraState?: (user: TUser) => UserSystemExtraState | null
-  /** Above the `enabled` switch and in the row of a bulk action. */
+  /** What switching the account off means. Above the `enabled` switch and when it is about to be switched off. */
   enabledNote?: string
   /** In the metadata repair dialog and in the owning form. */
   metadataNote?: string

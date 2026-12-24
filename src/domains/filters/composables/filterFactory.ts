@@ -75,6 +75,16 @@ const isSameFilterValue = (a: AllowedFilterValues, b: AllowedFilterValues): bool
   return a === b
 }
 
+const isEmptyFilterValue = (value: AllowedFilterValues): boolean =>
+  isUndefined(value) || isNull(value) || (isArray(value) && isEmptyArray(value)) || value === ''
+
+// Whether a value has to be written: it differs from the default. A cleared field is written (as `name=`) only when
+// its default is not empty, else a reload or a link would bring the default back.
+const isStoredFilterValue = (value: AllowedFilterValues, defaultValue: AllowedFilterValues): boolean =>
+  !isUndefined(value) &&
+  !isSameFilterValue(value, defaultValue) &&
+  !(isEmptyFilterValue(value) && isEmptyFilterValue(defaultValue))
+
 const encodeFilterHash = (
   data: Record<string, AllowedFilterValues>,
   sortBy?: DatatableSortBy,
@@ -84,10 +94,11 @@ const encodeFilterHash = (
   const params = new URLSearchParams()
   for (const key in data) {
     const value = data[key]
-    if (isUndefined(value) || isNull(value)) continue
-    if (isArray(value) && isEmptyArray(value)) continue
-    if (isObject(value) && isEmptyObject(value)) continue
-    if (isString(value) && value.length === 0) continue
+    if (isUndefined(value)) continue
+    if (isEmptyFilterValue(value)) {
+      params.set(key, '')
+      continue
+    }
     params.set(key, isArray(value) ? value.join(',') : String(value))
   }
   if (sortBy) {
@@ -106,6 +117,7 @@ const encodeFilterHash = (
 
 /**
  * Hash for a filter link, leaving out values equal to their default. Returns an empty string when nothing differs.
+ * Pass `null` or `[]` to open the list with a field cleared whose default is not empty.
  * Use with `router.push({ name, hash })`. The hash needs the leading `#`, or vue-router appends it to the path.
  * A hash containing `%` (diacritics, `&`, `=`) does not survive the push. Check
  * `isRouterSafeHash` and fall back to setting `window.location.hash` after navigating.
@@ -118,7 +130,7 @@ export function buildFilterHash<F extends readonly MakeFilterOption<string>[]>(
   const data: Record<string, AllowedFilterValues> = {}
   for (const [key, value] of Object.entries(filters) as [string, AllowedFilterValues][]) {
     const field = filterConfig.fields[key as keyof FilterConfig<F>['fields']]
-    if (isUndefined(field) || isSameFilterValue(value, field.default)) continue
+    if (isUndefined(field) || !isStoredFilterValue(value, field.default)) continue
     data[key] = value
   }
   const hash = encodeFilterHash(data, sortBy)
@@ -327,6 +339,8 @@ export interface FilterHelpersMoreOptions {
   // Keys the remembered page without turning on local storage. A select dialog sharing its subject with a list
   // sets its own, so searching or paging in it does not change the page Close returns that list to.
   pageStoreKey?: string
+  // The keys the list may be sorted by. Another one in the address is ignored; without this it goes to the API.
+  sortKeys?: readonly string[]
 }
 
 const FilterHelpersMoreOptionsDefault = {
@@ -427,12 +441,7 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
       try {
         const key = filterName as keyof FilterData<F>
         const value = filterData[key]
-        if (
-          !isUndefined(value) &&
-          !isNull(value) &&
-          !isEmptyArray(value) &&
-          !isSameFilterValue(value, filterConfig.fields[key].default)
-        ) {
+        if (isStoredFilterValue(value, filterConfig.fields[key].default)) {
           data[filterName] = value
         }
       } catch (e) {
@@ -504,7 +513,8 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
     const sortParam = params.get(SORT_URL_PARAM)
     if (sortParam) {
       const [key, order] = sortParam.split(',')
-      if (key && (order === SortOrder.Asc || order === SortOrder.Desc)) {
+      const known = isUndefined(options.sortKeys) || (!isUndefined(key) && options.sortKeys.includes(key))
+      if (key && known && (order === SortOrder.Asc || order === SortOrder.Desc)) {
         sortBy = { key, order }
       }
       params.delete(SORT_URL_PARAM)
@@ -524,6 +534,11 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
         continue
       }
       const isMultiple = fieldConfig.multiple ?? false
+
+      if (value === '') {
+        if (!fieldConfig.mandatory) result[key] = isMultiple ? [] : null
+        continue
+      }
 
       if (isMultiple) {
         const items = value.split(',')
@@ -766,7 +781,8 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
  * `getList` is a debounced `fetchList(pagination, filterData, filterConfig)` that resolves when
  * the load finishes. A call superseded within the debounce resolves at once without loading.
  * Submit, reset and sort go through `useFilterHelpers` (with `filterHelpersOptions`).
- * On mount the stored filter and remembered page are restored before the first load.
+ * On mount the stored filter and remembered page are restored before the first load. That load waits for the
+ * debounce, so the list sets `listLoading.value = true` in its setup, or it would say meanwhile that it is empty.
  * Use only for a datatable that is the parent of its filter bar. Wire it by hand when the first load skips the stored
  * filter, `getList` adds logic, sort is custom, `fetchList` takes other arguments, or a parent renders the filter bar.
  * @example
@@ -832,6 +848,7 @@ export type FilterVariant =
   | 'notIn'
   | 'endsWith'
   | 'startsWith'
+  | 'contains'
   | 'memberOf'
   | 'neq'
   | 'gte'

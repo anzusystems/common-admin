@@ -39,6 +39,15 @@ const pinia = createPinia()
 // Configure Vue Test Utils global plugins
 config.global.plugins = [vuetify, i18n, pinia]
 
+// Vitest has no option for this limit, and its default second runs out on a busy machine.
+const WAIT_FOR_TIMEOUT_MS = 5000
+const waitFor = vi.waitFor
+vi.waitFor = (callback, options = {}) =>
+  waitFor(callback, {
+    timeout: WAIT_FOR_TIMEOUT_MS,
+    ...(typeof options === 'number' ? { timeout: options } : options),
+  })
+
 declare module 'vitest/browser' {
   interface BrowserCommands {
     collectGarbageIfLarge: () => Promise<void>

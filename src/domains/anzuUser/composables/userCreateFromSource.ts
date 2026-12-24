@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAlerts } from '@/domains/system/composables/alerts'
 import { useAnzuUserFactory } from '@/domains/anzuUser/factory/AnzuUserFactory'
@@ -64,6 +64,18 @@ export const useUserCreateFromSource = (options: UseUserCreateFromSourceOptions)
     source.value = found?.user ?? null
     sourceDescriptor.value = found?.descriptor ?? null
   }
+
+  // The sources arrive one by one: a page lists a system once its current user is loaded, often after this is set up.
+  // A source already found stays, so an open dialog keeps the person it was filled from.
+  watch(
+    () => [toValue(options.userId), ...toValue(options.sources).map((item) => item.system)].join(),
+    (_key, previous) => {
+      const samePerson = previous?.split(',')[0] === String(toValue(options.userId))
+      if (samePerson && !isNull(source.value)) return
+      void loadSource()
+    },
+    { immediate: true }
+  )
 
   const readAgain = async (): Promise<FoundSource | null> => {
     const known = sourceDescriptor.value

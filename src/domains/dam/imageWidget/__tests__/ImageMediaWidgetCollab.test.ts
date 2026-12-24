@@ -410,7 +410,8 @@ describe('ImageMediaWidgetInner in a collab room', () => {
     const { wrapper } = mountWidget('lead-drop-timeout')
     await flushPromises()
     wrapper.findComponent({ name: 'AFileDropzone' }).vm.$emit('drop', [new File(['x'], 'x.jpg')])
-    await new Promise((resolve) => setTimeout(resolve, 5600))
+    // The widget waits in 49 timers of 100 ms, which take well over 5 s on a busy machine.
+    await vi.waitFor(() => expect(released).toHaveBeenCalled(), { timeout: 12000 })
     await flushPromises()
 
     expect(acquired).toHaveBeenCalledTimes(1)
