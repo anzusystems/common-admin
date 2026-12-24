@@ -130,9 +130,7 @@ describe('a zero-byte file in the upload queue', () => {
 
     await store.addByFiles('q', 1, 1, [empty], 'default')
 
-    await vi.waitFor(() => expect(store.getQueueItems('q')[0].status).toBe(UploadQueueItemStatus.Failed), {
-      timeout: 1000,
-    })
+    await vi.waitFor(() => expect(store.getQueueItems('q')[0].status).toBe(UploadQueueItemStatus.Failed))
     expect(store.getQueueProcessedCount('q')).toBe(store.getQueueTotalCount('q'))
     expect(damUploadStart).not.toHaveBeenCalled()
   })

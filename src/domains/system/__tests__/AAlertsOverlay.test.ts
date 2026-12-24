@@ -37,7 +37,7 @@ describe('alerts and other overlays', () => {
     await expect.poll(() => visibleAlerts().length).toBe(1)
     await sleep(300)
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => document.querySelector('[data-cy="delete-panel"]'), { timeout: 2000 }).toBeNull()
+    await expect.poll(() => document.querySelector('[data-cy="delete-panel"]')).toBeNull()
   })
 
   it('Esc still closes a non-persistent dialog while an alert is visible', async () => {
@@ -56,7 +56,7 @@ describe('alerts and other overlays', () => {
     await expect.poll(() => visibleAlerts().length).toBe(1)
     await sleep(300)
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => open.value, { timeout: 2000 }).toBe(false)
+    await expect.poll(() => open.value).toBe(false)
   })
 
   it('stays above a dialog opened after it', async () => {

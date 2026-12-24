@@ -68,6 +68,6 @@ describe('the question about unsaved changes', () => {
     await sleep(300)
     await userEvent.keyboard('{Escape}')
 
-    await expect.poll(() => answers, { timeout: 2000 }).toEqual([false])
+    await expect.poll(() => answers).toEqual([false])
   })
 })
