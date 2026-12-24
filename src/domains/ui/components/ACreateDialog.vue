@@ -59,6 +59,8 @@ const { push } = usePageNavigation()
 const { showValidationError, showRecordWas, showErrorsDefault } = useAlerts()
 
 const onConfirm = async () => {
+  // A loading button stops only the mouse, not Enter.
+  if (buttonLoading.value) return
   emit('confirm')
   try {
     buttonLoading.value = true

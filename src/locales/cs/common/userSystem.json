@@ -5,6 +5,7 @@
     "disabled": "Vypnutý",
     "absent": "Účet zde nemá",
     "forbidden": "Nemáte přístup",
+    "unauthenticated": "Účet se nepodařilo ověřit",
     "unavailable": "Systém neodpověděl",
     "configDisabled": "Vypnuto v konfiguraci",
     "noWriteRight": "Bez práva na zápis"
@@ -12,7 +13,7 @@
   "button": {
     "create": "Vytvořit",
     "edit": "Upravit",
-    "manageIn": "Spravovat v {system}",
+    "manageIn": "Spravovat v systému {system}",
     "retry": "Zkusit znovu"
   },
   "tab": {
@@ -23,6 +24,7 @@
     "note": "Účet vznikne bez rolí a oprávnění. V adminu se nedá smazat, jen vypnout.",
     "willBeDisabled": "Účet vznikne vypnutý; po zapnutí se tento člověk může přihlásit.",
     "willBeEnabled": "Účet vznikne rovnou funkční.",
+    "exists": "Účet s tímto ID už existuje v systémech: {systems}.",
     "notAuthoritative": "V těchto systémech se nepodařilo ověřit, zda účet existuje: {systems}.",
     "invalidId": "ID musí být celé kladné číslo.",
     "sourceUnreadable": "Údaje zdrojového účtu se nepodařilo načíst ze systému {system}.",
@@ -90,5 +92,27 @@
     "title": "Opravit metadata",
     "source": "Zdroj údajů",
     "changes": "Co se změní"
+  },
+  "toggle": {
+    "enable": {
+      "title": "Zapnout uživatele",
+      "text": "Opravdu chcete zapnout účet v systému {system}?"
+    },
+    "disable": {
+      "title": "Vypnout uživatele",
+      "text": "Opravdu chcete vypnout účet v systému {system}?"
+    }
+  },
+  "field": {
+    "email": "E-mail",
+    "person": {
+      "firstName": "Jméno",
+      "lastName": "Příjmení",
+      "fullName": "Celé jméno"
+    },
+    "avatar": {
+      "color": "Barva avataru",
+      "text": "Text avataru"
+    }
   }
 }

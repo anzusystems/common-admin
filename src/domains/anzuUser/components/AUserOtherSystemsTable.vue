@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import AUserSystemPanel from '@/domains/anzuUser/components/AUserSystemPanel.vue'
 import type { AnyUserSystemDescriptor } from '@/domains/anzuUser/composables/userSystemDescriptor'
 import { useUserCreateFromSource } from '@/domains/anzuUser/composables/userCreateFromSource'
@@ -39,8 +39,6 @@ const refreshSystem = (system: string) => {
 const onCreate = async (target: AnyUserSystemDescriptor, metadata: BaseUser) => {
   if (await create(target, metadata)) refreshSystem(target.system)
 }
-
-onMounted(loadSource)
 
 defineExpose({
   refresh: () => {

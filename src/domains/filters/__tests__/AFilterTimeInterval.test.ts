@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, reactive, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -121,6 +122,62 @@ describe('AFilterTimeInterval', () => {
     await flushPromises()
 
     expect(filterSelected.value.has('from')).toBe(true)
+  })
+})
+
+describe('AFilterTimeInterval select with a custom range', () => {
+  const openMenu = async () => {
+    await userEvent.click(mounted!.find('.v-field').element as HTMLElement)
+    await expect.poll(() => document.querySelectorAll('.v-overlay--active .v-list-item').length).toBeGreaterThan(1)
+    return Array.from(document.querySelectorAll<HTMLElement>('.v-overlay--active .v-list-item'))
+  }
+
+  it('shows the range and still offers the presets', async () => {
+    const { filterData } = mountFilter(FROM, UNTIL)
+    await flushPromises()
+    expect(mounted!.find('.v-select__selection').text()).toContain(' - ')
+
+    const items = await openMenu()
+    // All, 1 hour, 1 day: the order of `useTimeIntervalOptions`.
+    await userEvent.click(items[2]!)
+    await flushPromises()
+
+    expect(filterData.from).toBe(1_440)
+    expect(filterData.until).toBeNull()
+  })
+
+  it('filters by a preset typed on the keyboard, and Backspace leaves the filter and its text alone', async () => {
+    const { filterData } = mountFilter(null, null)
+    await flushPromises()
+    const press = (key: string) =>
+      mounted!
+        .find('input')
+        .element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    press('7')
+    await expect.poll(() => filterData.from).toBe(10_080)
+
+    press('Backspace')
+    await flushPromises()
+    expect(filterData.from).toBe(10_080)
+    expect(mounted!.find('.v-select__selection').text()).toContain('7')
+
+    press('a')
+    await expect.poll(() => filterData.from).toBeNull()
+  })
+
+  it('opens the dialog with the shown range, and Cancel keeps it', async () => {
+    const { filterData } = mountFilter(FROM, UNTIL)
+    await flushPromises()
+
+    const items = await openMenu()
+    await userEvent.click(items.at(-1)!)
+    await expect.poll(() => document.querySelector('[data-cy="button-cancel"]')).not.toBeNull()
+    document.querySelector<HTMLElement>('[data-cy="button-cancel"]')!.click()
+    await flushPromises()
+
+    expect(filterData.from).toBe(FROM)
+    expect(filterData.until).toBe(UNTIL)
+    expect(mounted!.find('.v-select__selection').text()).toContain(' - ')
   })
 })
 

@@ -47,11 +47,14 @@ const lastPage = computed(() => {
   return Math.ceil(pagination.value.totalCount / pagination.value.rowsPerPage)
 })
 
+// A page without records (an empty list, or a page past its end) shows 0 - 0, not a range that starts after it ends.
 const displayedFrom = computed(() => {
+  if (pagination.value.currentViewCount === 0) return 0
   return pagination.value.page * pagination.value.rowsPerPage - pagination.value.rowsPerPage + 1
 })
 
 const displayedTo = computed(() => {
+  if (pagination.value.currentViewCount === 0) return 0
   return (
     pagination.value.page * pagination.value.rowsPerPage -
     pagination.value.rowsPerPage +
@@ -78,6 +81,7 @@ const disabledNext = computed(() => {
 
 const computedTotalCountText = computed(() => {
   if (!isNull(pagination.value.hasNextPage)) {
+    if (pagination.value.currentViewCount === 0 && pagination.value.page > 1) return undefined
     return pagination.value.hasNextPage ? displayedTo.value + 1 + '+' : displayedTo.value
   }
   return pagination.value.totalCount
@@ -163,8 +167,10 @@ const onClickNext = useThrottleFn(
       </VBtnToggle>
     </div>
     <div class="anzu-data-footer__pagination">
-      {{ displayedFrom }} - {{ displayedTo }} {{ t('common.system.datatable.from') }}
-      {{ computedTotalCountText }}
+      {{ displayedFrom }} - {{ displayedTo }}
+      <template v-if="!isUndefined(computedTotalCountText)">
+        {{ t('common.system.datatable.from') }} {{ computedTotalCountText }}
+      </template>
     </div>
     <div class="anzu-data-footer__icons-before">
       <VBtn

@@ -8,6 +8,7 @@
   "email": "Incorrect email format.",
   "url": "Incorrect url format.",
   "numeric": "Allowed only numbers.",
+  "integer": "Value must be a whole number.",
   "slug": "Allowed only characters a-z and numbers 0-9.",
   "hexColor": "Colour must be in the #RRGGBB format.",
   "stringArrayItemLength": "Item length in list must have between {min} and {max} characters.",

@@ -17,6 +17,10 @@ withDefaults(
 )
 
 const { t } = useI18n()
+
+// vue-router keeps the address of the previous page in the history state. A page opened directly has none.
+const hasPreviousPage = typeof window.history.state?.back === 'string'
+const goBack = () => window.history.back()
 </script>
 
 <template>
@@ -34,14 +38,26 @@ const { t } = useI18n()
         {{ t('common.system.unauthorized.text') }}
       </p>
 
-      <VBtn
-        v-if="returnUrl || returnRouteName"
-        v-bind="returnUrl ? { href: returnUrl } : { to: { name: returnRouteName } }"
-        color="primary"
-        size="large"
-      >
-        {{ t('common.system.unauthorized.backButton') }}
-      </VBtn>
+      <div class="d-flex flex-wrap justify-center ga-2">
+        <VBtn
+          v-if="hasPreviousPage"
+          color="primary"
+          variant="outlined"
+          size="large"
+          data-cy="button-previous-page"
+          @click="goBack"
+        >
+          {{ t('common.system.unauthorized.previousButton') }}
+        </VBtn>
+        <VBtn
+          v-if="returnUrl || returnRouteName"
+          v-bind="returnUrl ? { href: returnUrl } : { to: { name: returnRouteName } }"
+          color="primary"
+          size="large"
+        >
+          {{ t('common.system.unauthorized.backButton') }}
+        </VBtn>
+      </div>
     </div>
   </div>
 </template>

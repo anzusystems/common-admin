@@ -64,7 +64,8 @@
   "unauthorized": {
     "title": "Oops, 401",
     "text": "You don't have access to this page",
-    "backButton": "Return to login"
+    "backButton": "Return to login",
+    "previousButton": "Back"
   },
   "dropzone": {
     "dropPossibility": "Upload or move files",

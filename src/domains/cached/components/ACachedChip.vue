@@ -6,6 +6,7 @@ import type { DocId, IntegerId } from '@/shared/types/common'
 import { objectGetValueByPath } from '@/shared/utils/object'
 import { isNull, isUndefined } from '@/shared/utils/common'
 import { COMMON_CONFIG } from '@/shared/commonConfig'
+import { useRouteAllowed } from '@/domains/auth/composables/routeAllowed'
 import { useCachedItem } from '@/domains/cached/composables/useCachedItem'
 
 const props = withDefaults(
@@ -53,11 +54,17 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const router = useRouter()
+const routeAllowed = useRouteAllowed()
 const { cached, loaded, unresolved } = useCachedItem(() => props.getCachedFn(props.id as any))
 
 // An item the fetch could not resolve shows only its id placeholder.
-// It gets no link, because its detail would not load either.
-const linkDisabled = computed(() => props.disableClick || unresolved.value)
+// It gets no link, because its detail would not load either. Nor does one whose page the user may not open.
+const linkDisabled = computed(
+  () =>
+    props.disableClick ||
+    unresolved.value ||
+    (!isNull(props.id) && !isUndefined(props.id) && !routeAllowed(props.route, { id: props.id }))
+)
 
 const containerClassComputed = computed(() => {
   return props.wrapText ? props.containerClass + ' a-chip--wrap' : props.containerClass

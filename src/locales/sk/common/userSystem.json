@@ -5,6 +5,7 @@
     "disabled": "Vypnutý",
     "absent": "Konto tu nemá",
     "forbidden": "Nemáte prístup",
+    "unauthenticated": "Účet sa nepodarilo overiť",
     "unavailable": "Systém neodpovedal",
     "configDisabled": "Vypnuté v konfigurácii",
     "noWriteRight": "Bez práva na zápis"
@@ -12,7 +13,7 @@
   "button": {
     "create": "Vytvoriť",
     "edit": "Upraviť",
-    "manageIn": "Spravovať v {system}",
+    "manageIn": "Spravovať v systéme {system}",
     "retry": "Skúsiť znova"
   },
   "tab": {
@@ -23,6 +24,7 @@
     "note": "Konto vznikne bez rolí a oprávnení. V admine sa nedá zmazať, len vypnúť.",
     "willBeDisabled": "Účet vznikne vypnutý; po zapnutí sa tento človek vie prihlásiť.",
     "willBeEnabled": "Účet vznikne rovno funkčný.",
+    "exists": "Konto s týmto ID už existuje v systémoch: {systems}.",
     "notAuthoritative": "V týchto systémoch sa nepodarilo overiť, či konto existuje: {systems}.",
     "invalidId": "ID musí byť celé kladné číslo.",
     "sourceUnreadable": "Údaje zdrojového účtu sa nepodarilo načítať zo systému {system}.",
@@ -90,5 +92,27 @@
     "title": "Opraviť metadáta",
     "source": "Zdroj údajov",
     "changes": "Čo sa zmení"
+  },
+  "toggle": {
+    "enable": {
+      "title": "Zapnúť používateľa",
+      "text": "Naozaj chcete zapnúť konto v systéme {system}?"
+    },
+    "disable": {
+      "title": "Vypnúť používateľa",
+      "text": "Naozaj chcete vypnúť konto v systéme {system}?"
+    }
+  },
+  "field": {
+    "email": "E-mail",
+    "person": {
+      "firstName": "Meno",
+      "lastName": "Priezvisko",
+      "fullName": "Celé meno"
+    },
+    "avatar": {
+      "color": "Farba avatara",
+      "text": "Text avatara"
+    }
   }
 }

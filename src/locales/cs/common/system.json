@@ -64,7 +64,8 @@
   "unauthorized": {
     "title": "Ups, nastala chyba 401",
     "text": "Na tuto stránku nemáte přístup. Pokud máte mít k této stránce přístup, kontaktujte administrátora.",
-    "backButton": "Vrať mě k přihlášení"
+    "backButton": "Vrať mě k přihlášení",
+    "previousButton": "Zpět"
   },
   "dropzone": {
     "dropPossibility": "Nahrát nebo přesunout soubory",

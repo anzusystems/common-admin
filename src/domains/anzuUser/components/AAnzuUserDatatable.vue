@@ -130,6 +130,7 @@ const { addToCachedPermissionGroups, fetchCachedPermissionGroups, getCachedPermi
 
 const { resetFilter, submitFilter, loadStoredFilters } = useFilterHelpers(filterData, filterConfig, {
   storeFiltersLocalStorage: anzuUserFilterStorageKey(props.system),
+  sortKeys: [props.orderingVariant],
 })
 
 const { pagination } = usePagination(props.orderingVariant)
