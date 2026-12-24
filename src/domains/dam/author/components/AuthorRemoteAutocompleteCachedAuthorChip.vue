@@ -165,7 +165,9 @@ const { t } = useI18n()
   max-width: 100%;
 }
 
+// Over the `block` of `v-chip.scss`, the name truncates by itself.
 .a-author-chip :deep(.v-chip__content) {
+  display: flex;
   min-width: 0;
 }
 </style>

@@ -141,7 +141,10 @@ const getGrantOrigin = (subject: string, action: string) => {
 <template>
   <VCard :loading="loadingPermissionConfig">
     <VCardText>
-      <VTable v-if="isPermissionConfigInitialized">
+      <VTable
+        v-if="isPermissionConfigInitialized"
+        class="a-permission-editor"
+      >
         <thead>
           <tr>
             <th>{{ t('common.anzuUser.table.grants') }}</th>
@@ -183,6 +186,9 @@ const getGrantOrigin = (subject: string, action: string) => {
                 <div class="text-body-small text-disabled">{{ permissionSubject }}_{{ permissionAction }}</div>
               </td>
               <td v-if="!readonly">
+                <div class="a-permission-editor__label text-body-small text-medium-emphasis">
+                  {{ t('common.anzuUser.table.permissions') }}
+                </div>
                 <APermissionGrantEditor
                   :available-grants="getAvailableGrants(permissionSubject, permissionAction)"
                   :selected-grant="getSelectedGrant(permissionSubject, permissionAction)"
@@ -190,6 +196,9 @@ const getGrantOrigin = (subject: string, action: string) => {
                 />
               </td>
               <td>
+                <div class="a-permission-editor__label text-body-small text-medium-emphasis">
+                  {{ t('common.anzuUser.table.resolvedPermissions') }}
+                </div>
                 <APermissionValueChip
                   :grant="getResolvedGrant(permissionSubject, permissionAction)"
                   :grant-origin="getGrantOrigin(permissionSubject, permissionAction)"
@@ -202,3 +211,42 @@ const getGrantOrigin = (subject: string, action: string) => {
     </VCardText>
   </VCard>
 </template>
+
+<style lang="scss">
+@use 'sass:map';
+@use 'vuetify/lib/styles/settings/variables' as vars;
+
+.a-permission-editor__label {
+  display: none;
+}
+
+@media #{map.get(vars.$display-breakpoints, 'xs')} {
+  .a-permission-editor__label {
+    display: block;
+  }
+
+  .a-permission-editor.v-table > .v-table__wrapper > table {
+    thead {
+      display: none;
+    }
+
+    tbody > tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      padding-block: 8px;
+      border-bottom: thin solid rgb(var(--v-border-color), var(--v-border-opacity));
+
+      > td {
+        height: auto;
+        padding-block: 4px;
+        border-bottom: 0;
+
+        &:first-child {
+          flex: 1 1 100%;
+        }
+      }
+    }
+  }
+}
+</style>

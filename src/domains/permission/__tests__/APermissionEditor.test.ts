@@ -57,6 +57,12 @@ describe('APermissionEditor', () => {
     expect(wrapper.text()).toContain('weather_location_read')
   })
 
+  it('names both values in the row, because a phone has no header', async () => {
+    const row = (await mountEditor({})).findAll('tbody tr')[1]!
+
+    expect(row.findAll('.a-permission-editor__label')).toHaveLength(2)
+  })
+
   it('allows every action of a subject that offers allow', async () => {
     const wrapper = await mountEditor({})
 
