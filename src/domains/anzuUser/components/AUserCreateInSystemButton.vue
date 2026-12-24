@@ -55,7 +55,7 @@ const dialog = ref(false)
 
 const user = ref<BaseUser>(createAnzuUser())
 const v$ = useVuelidate()
-/** The form as it was opened. Compared as a whole, because the factory puts the current time into it. */
+/** Compared as a whole: the factory puts the current time into an empty form. */
 let opened = ''
 
 // Seeded on every open, not once. The row is re-probed after
@@ -69,7 +69,6 @@ watch(dialog, (open) => {
   v$.value.$reset()
 })
 
-// The source may arrive after the dialog was opened. It fills the form only while nothing was typed into it.
 watch(
   () => props.source,
   (source) => {

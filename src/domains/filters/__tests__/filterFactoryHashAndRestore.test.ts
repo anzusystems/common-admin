@@ -173,7 +173,6 @@ describe('the list entry keeps its hash when the router leaves it', () => {
   })
 })
 
-// A cleared field came back from the hash as its default (#88245 R-09).
 describe('a cleared field that has a default', () => {
   const fields = [
     { name: 'status', default: ['new'] as string[], variant: 'in' },
@@ -201,7 +200,6 @@ describe('a cleared field that has a default', () => {
   })
 })
 
-// The API answers a sort by an unknown field with a 500 (#88245 R-11).
 describe('the sort key of the address', () => {
   const fields = [{ name: 'name', default: '' }] as const satisfies readonly MakeFilterOption[]
   const sortFrom = (hash: string, sortKeys?: string[]) => {

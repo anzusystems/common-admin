@@ -85,7 +85,6 @@ const isStoredFilterValue = (value: AllowedFilterValues, defaultValue: AllowedFi
   !isSameFilterValue(value, defaultValue) &&
   !(isEmptyFilterValue(value) && isEmptyFilterValue(defaultValue))
 
-/** Expects only the values to write, see `isStoredFilterValue`. */
 const encodeFilterHash = (
   data: Record<string, AllowedFilterValues>,
   sortBy?: DatatableSortBy,
@@ -340,8 +339,7 @@ export interface FilterHelpersMoreOptions {
   // Keys the remembered page without turning on local storage. A select dialog sharing its subject with a list
   // sets its own, so searching or paging in it does not change the page Close returns that list to.
   pageStoreKey?: string
-  // The keys the list may be sorted by. Another key in the address or the saved view is ignored and the list keeps
-  // its default sort. Without it any key goes to the API.
+  // The keys the list may be sorted by. Another one in the address is ignored; without this it goes to the API.
   sortKeys?: readonly string[]
 }
 
@@ -537,7 +535,6 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
       }
       const isMultiple = fieldConfig.multiple ?? false
 
-      // A cleared field, see `isStoredFilterValue`. A mandatory one has no cleared state.
       if (value === '') {
         if (!fieldConfig.mandatory) result[key] = isMultiple ? [] : null
         continue
@@ -784,7 +781,8 @@ export function useFilterHelpers<F extends readonly MakeFilterOption<string>[] =
  * `getList` is a debounced `fetchList(pagination, filterData, filterConfig)` that resolves when
  * the load finishes. A call superseded within the debounce resolves at once without loading.
  * Submit, reset and sort go through `useFilterHelpers` (with `filterHelpersOptions`).
- * On mount the stored filter and remembered page are restored before the first load.
+ * On mount the stored filter and remembered page are restored before the first load. That load waits for the
+ * debounce, so the list sets `listLoading.value = true` in its setup, or it would say meanwhile that it is empty.
  * Use only for a datatable that is the parent of its filter bar. Wire it by hand when the first load skips the stored
  * filter, `getList` adds logic, sort is custom, `fetchList` takes other arguments, or a parent renders the filter bar.
  * @example

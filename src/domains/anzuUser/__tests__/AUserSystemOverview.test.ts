@@ -426,7 +426,6 @@ describe('a system the descriptor says may not be written', () => {
   })
 })
 
-// The switch in a row disabled a public account at the first click (#88246 I-02).
 describe('the switch in a row', () => {
   it('writes only after the confirmation', async () => {
     const user = {

@@ -89,7 +89,6 @@ export const useUserSystemProbe = (params: UserSystemProbeParams): UserSystemPro
   }
 
   const probe = async (id: IntegerId) => {
-    // Another person: the last answer says nothing about them. A re-read of the same one keeps it until the new one.
     if (id !== probedId) reset()
     probedId = id
     // A system disabled in config is shown as a state, not called.

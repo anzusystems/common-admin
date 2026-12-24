@@ -79,7 +79,6 @@ const disabledNext = computed(() => {
   )
 })
 
-// `undefined` when unknown: without a total count, a page past the end does not say how many records there are.
 const computedTotalCountText = computed(() => {
   if (!isNull(pagination.value.hasNextPage)) {
     if (pagination.value.currentViewCount === 0 && pagination.value.page > 1) return undefined

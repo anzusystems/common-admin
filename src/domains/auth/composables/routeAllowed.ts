@@ -5,9 +5,8 @@ import { useAuthStore } from '@/domains/auth/store/authStore'
 import { isArray, isUndefined } from '@/shared/utils/common'
 
 /**
- * Whether the current user may open a page, read from its `meta.requiredPermissions`, for a link to it.
- * Refuses only what is known: a page without the meta, an unknown page and a permission of a system whose user
- * is not loaded yet count as allowed, and the route guard decides.
+ * Whether the user may open a page, by its `meta.requiredPermissions`. What is not known yet counts as allowed:
+ * the route guard decides.
  */
 export function useRouteAllowed() {
   // `undefined` in a component mounted without a router.

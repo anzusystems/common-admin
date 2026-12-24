@@ -84,10 +84,7 @@ const anyFoundWritable = computed(() =>
 )
 const searchDone = computed(() => store.phase === CrossSystemPhase.Done)
 
-/**
- * The rows are drawn from the id round on, each with its own state, so a slow system does not hide the others.
- * In the e-mail round only once somebody is found, and never after one that found nobody: no row has a state then.
- */
+/** In the e-mail round only once somebody is found: until then no row has a state. */
 const showRows = computed(() => store.phase === CrossSystemPhase.VerifyingById || store.results.size > 0)
 
 const searchedByEmail = computed(() => isEmailTerm(store.searchTerm))
@@ -162,7 +159,6 @@ interface PendingToggle {
   id: number
 }
 
-/** The row switch waiting for a confirmation. In blog and forum it is also the person's public account. */
 const pendingToggle = ref<PendingToggle | null>(null)
 const toggleOpen = computed({
   get: () => !isNull(pendingToggle.value),
@@ -317,7 +313,6 @@ const createAnywhereSystem = ref<string | null>(null)
 const createAnywhereUser = ref<AnzuUser>(createAnzuUser())
 const createAnywhereChecking = ref(false)
 const createAnywhereConflict = ref<string[]>([])
-/** The conflict is an account that was found, not a system that did not answer. */
 const createAnywhereExists = ref(false)
 const createAnywhereError = ref<string | null>(null)
 
@@ -330,7 +325,6 @@ const openCreateAnywhere = () => {
   createAnywhereSystem.value =
     props.descriptors.find((item) => item.isEnabled() && descriptorMayWrite(item, 'create'))?.system ?? null
   createAnywhereUser.value = createAnzuUser(createAnywhereSystem.value ?? '')
-  // The searched address is the one the account is for. Typing it again invites a typo in an identity.
   if (searchedByEmail.value) createAnywhereUser.value.email = store.searchTerm
   createAnywhereConflict.value = []
   createAnywhereError.value = null

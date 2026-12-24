@@ -125,7 +125,6 @@ describe('AFilterTimeInterval', () => {
   })
 })
 
-// #88245: the range used to replace the select, so a list with an absolute default never offered its presets.
 describe('AFilterTimeInterval select with a custom range', () => {
   const openMenu = async () => {
     await userEvent.click(mounted!.find('.v-field').element as HTMLElement)
@@ -161,6 +160,9 @@ describe('AFilterTimeInterval select with a custom range', () => {
     await flushPromises()
     expect(filterData.from).toBe(10_080)
     expect(mounted!.find('.v-select__selection').text()).toContain('7')
+
+    press('a')
+    await expect.poll(() => filterData.from).toBeNull()
   })
 
   it('opens the dialog with the shown range, and Cancel keeps it', async () => {

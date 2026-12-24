@@ -115,7 +115,6 @@ describe('AUserOtherSystemsTable', () => {
   })
 })
 
-// A page lists a system once its current user is loaded, often after this mounted (#88246 I-05).
 describe('sources that come late', () => {
   it('fill the form that is already open', async () => {
     const target = absentSystem()

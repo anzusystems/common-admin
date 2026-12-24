@@ -40,10 +40,7 @@ export interface CheckForNewVersionOptions {
    * The first navigation after it returns `false` reloads. Without it, the reload is never postponed.
    */
   postponeWhile?: () => boolean
-  /**
-   * The address the navigation goes to, usually `to.fullPath`. The new version opens there. Without it the page being
-   * left is loaded again and the user has to click once more.
-   */
+  /** The address to open in the new version, usually `to.fullPath`. Without it the current page. */
   target?: string
 }
 

@@ -293,7 +293,6 @@ describe('refreshing one row after a write', () => {
   })
 })
 
-// One slow system hid the others, and a row kept the answer about the person before (#88246 I-08).
 describe('while a system is slow', () => {
   it('shows who the e-mail round found, without an id to write to yet', async () => {
     const backends = [

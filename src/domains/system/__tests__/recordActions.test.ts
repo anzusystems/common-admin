@@ -119,7 +119,6 @@ describe('defineRecordSave', () => {
   })
 })
 
-// A double click on Save used to create two records (#88245 R-08).
 describe('defineRecordSave called again', () => {
   const v$ = ref({ $touch: () => undefined, $invalid: false })
 

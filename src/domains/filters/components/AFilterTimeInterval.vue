@@ -214,7 +214,6 @@ watch(
 
 const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
   if (item.value === TimeIntervalSpecialOptions.Custom) {
-    // The shown range stays in the dialog, so it can be adjusted.
     onEditInterval(!displayFromTo.value)
     return
   }
@@ -222,17 +221,17 @@ const onInternalItemChange = (item: ValueObjectOption<TimeIntervalToolsValue>) =
   modelValue.value = item.value
 }
 
-// Reported for a click, Enter and a typed first letter alike. An empty value is not a choice here: Backspace and the
-// clear button send it too.
-const onSelect = (value: TimeIntervalToolsValue | undefined) => {
-  if (isNull(value) || isUndefined(value)) return
-  const item = getTimeIntervalOption(value)
+const selectedItem = computed(
+  () => getTimeIntervalOption(modelInternal.value) ?? { title: '', value: modelInternal.value }
+)
+// Whole items (`return-object`), because the value of *All* is `null` and so is what Backspace and the clear button send.
+const onSelect = (item: ValueObjectOption<TimeIntervalToolsValue> | null) => {
   if (item) onInternalItemChange(item)
 }
 
-/** What `onSelect` is not told of: *All*, and the chosen item again, which opens the dialog of a custom range. */
+/** Choosing the same item again is not reported to `onSelect`, and it opens the dialog of a custom range. */
 const onItemClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
-  if (isNull(item.value) || item.value === modelInternal.value) onInternalItemChange(item)
+  if (item.value === modelInternal.value) onInternalItemChange(item)
 }
 
 const buttonItems = computed(() =>
@@ -314,7 +313,8 @@ const onQuickClick = (item: ValueObjectOption<TimeIntervalToolsValue>) => {
   </div>
   <VSelect
     v-else
-    :model-value="modelInternal"
+    :model-value="selectedItem"
+    return-object
     item-title="title"
     item-value="value"
     :label="label"
