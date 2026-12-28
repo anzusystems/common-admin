@@ -101,17 +101,34 @@ export function useApiQueryBuilder() {
     return null
   }
 
+  // Encodes a filter value for the query string: strings with `encodeURIComponent`, arrays item by item and joined
+  // with an unencoded `,`, numbers and booleans as they are. `null` and `undefined` have no value.
+  const encodeValue = (value: AllowedFilterValues): string | number | boolean | null => {
+    if (isArray(value)) {
+      return value.map((item) => (isString(item) ? encodeURIComponent(item) : item)).join(',')
+    }
+    if (isString(value)) {
+      return encodeURIComponent(value)
+    }
+    if (isNumber(value) || isBoolean(value)) {
+      return value
+    }
+
+    return null
+  }
+
   const getValue = (value: AllowedFilterValues, config: FilterField): string | number | boolean | null => {
     if (isNull(value)) {
       if (config.mandatory && !config.exclude && !isUndefined(config.default)) {
-        return isArray(config.default) ? config.default.join(',') : config.default
+        return encodeValue(config.default)
       }
       return null
     }
     if (isString(value)) {
       if (value.length === 0) {
         if (config.mandatory && !config.exclude && !isUndefined(config.default) && !isNull(config.default)) {
-          return encodeURIComponent(isArray(config.default) ? config.default.join(',') : config.default)
+          // A boolean default was stringified by `encodeURIComponent` before, keep that.
+          return isBoolean(config.default) ? String(config.default) : encodeValue(config.default)
         }
         return null
       }
@@ -120,11 +137,11 @@ export function useApiQueryBuilder() {
     if (isArray(value)) {
       if (value.length === 0) {
         if (config.mandatory && !config.exclude && isArray(config.default)) {
-          return config.default.map((item) => (isString(item) ? encodeURIComponent(item) : item)).join(',')
+          return encodeValue(config.default)
         }
         return null
       }
-      return value.map((item) => (isString(item) ? encodeURIComponent(item) : item)).join(',')
+      return encodeValue(value)
     }
     if (isNumber(value) || isBoolean(value)) {
       return value
