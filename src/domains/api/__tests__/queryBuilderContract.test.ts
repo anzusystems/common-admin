@@ -75,6 +75,42 @@ describe('filter to query', () => {
     expect(generateListQuery(pagination(), filterData, filterConfig)).toBe('?limit=25&offset=0&filter_eq[tags]=a%20b,c')
   })
 
+  // A mandatory default is encoded the same way whichever empty value the field holds:
+  // `null`, `''` or `[]` all fall back to it.
+  it('C3: a string default of a null mandatory filter is encoded', () => {
+    const fields = [
+      { name: 'status', mandatory: true, default: 'a b&c=1' },
+    ] as const satisfies readonly MakeFilterOption[]
+    const { filterData, filterConfig } = filter(fields)
+    ;(filterData as Record<string, unknown>).status = null
+
+    expect(generateListQuery(pagination(), filterData, filterConfig)).toBe(
+      '?limit=25&offset=0&filter_eq[status]=a%20b%26c%3D1'
+    )
+  })
+
+  it('C4: an array default of a null mandatory filter is encoded item by item', () => {
+    const fields = [
+      { name: 'tags', mandatory: true, default: ['a b', 'c&d'] },
+    ] as const satisfies readonly MakeFilterOption[]
+    const { filterData, filterConfig } = filter(fields)
+    ;(filterData as Record<string, unknown>).tags = null
+
+    expect(generateListQuery(pagination(), filterData, filterConfig)).toBe(
+      '?limit=25&offset=0&filter_eq[tags]=a%20b,c%26d'
+    )
+  })
+
+  it('C5: an array default of an empty-string mandatory filter keeps the comma separator', () => {
+    const fields = [
+      { name: 'tags', mandatory: true, default: ['a b', 'c'] },
+    ] as const satisfies readonly MakeFilterOption[]
+    const { filterData, filterConfig } = filter(fields)
+    ;(filterData as Record<string, unknown>).tags = ''
+
+    expect(generateListQuery(pagination(), filterData, filterConfig)).toBe('?limit=25&offset=0&filter_eq[tags]=a%20b,c')
+  })
+
   it('D: drops a data key that has no config entry', () => {
     const fields = [{ name: 'text', default: null }] as const satisfies readonly MakeFilterOption[]
     const { filterData, filterConfig } = filter(fields)
